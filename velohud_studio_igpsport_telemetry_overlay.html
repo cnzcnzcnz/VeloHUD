@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeloHUD Studio — iGPSPORT & GPS Video Telemetry Overlay</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              950: '#090a0f',
+              900: '#10121a',
+              850: '#161923',
+              800: '#1e2230',
+              700: '#2a3042',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars for pro NLE studio feel */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #10121a; }
+    ::-webkit-scrollbar-thumb { background: #2a3042; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e4761; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #2a3042;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      margin-top: -4.5px;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .checkerboard-bg {
+      background-color: #0d0f14;
+      background-image:
+        linear-gradient(45deg, #161922 25%, transparent 25%),
+        linear-gradient(-45deg, #161922 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #161922 75%),
+        linear-gradient(-45deg, transparent 75%, #161922 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+  </style>
+</head>
+<body class="bg-studio-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
+
+  <!-- Top Header Bar -->
+  <header class="h-14 bg-studio-900 border-b border-studio-800 px-4 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">VeloHUD <span class="text-sky-400 font-extrabold">Studio</span></h1>
+          <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">100% Local • No Upload</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden md:block">iGPSPORT .FIT & .GPX Telemetry Overlay Engine for iPhone Footage</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button id="btnDemoMode" class="px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-sky-300 transition flex items-center gap-1.5 shadow-sm">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Load Sample Ride</span>
+      </button>
+
+      <button id="btnExport" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-xs font-bold text-white shadow-lg shadow-sky-500/20 transition flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span id="btnExportLabel">Export Video</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Banner (Replaces alert()) -->
+  <div id="toastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-studio-800 border border-sky-500/40 shadow-2xl text-xs font-medium text-slate-100 flex items-center gap-2.5 max-w-md w-[90vw]">
+    <span id="toastIcon" class="text-sky-400 shrink-0">●</span>
+    <span id="toastMsg" class="flex-1"></span>
+    <button onclick="document.getElementById('toastBanner').classList.add('hidden')" class="text-slate-400 hover:text-white px-1">✕</button>
+  </div>
+
+  <!-- Main 3-Column Studio Workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
+
+    <!-- LEFT SIDEBAR: Media Import & Timestamp Sync -->
+    <aside class="w-full lg:w-80 bg-studio-900 border-b lg:border-b-0 lg:border-r border-studio-800 p-4 overflow-y-auto shrink-0 space-y-5">
+
+      <!-- 1. Source Media Section -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Source Media</h2>
+          <span id="mediaStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-studio-800 text-slate-400">Waiting</span>
+        </div>
+
+        <!-- Video Upload Dropzone -->
+        <label id="dropVideo" class="block cursor-pointer rounded-xl border border-dashed border-studio-700 hover:border-sky-500/60 bg-studio-850/70 hover:bg-studio-850 p-3 transition group">
+          <input type="file" id="inputVideo" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-studio-800 group-hover:bg-sky-500/10 text-slate-300 group-hover:text-sky-400 flex items-center justify-center shrink-0 transition">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-200 truncate" id="videoFileName">Import iPhone Video</p>
+              <p class="text-[11px] text-slate-400 truncate" id="videoMetaInfo">.MOV, .MP4, .WEBM</p>
+            </div>
+          </div>
+        </label>
+
+        <!-- FIT / GPX Upload Dropzone -->
+        <label id="dropTelemetry" class="block cursor-pointer rounded-xl border border-dashed border-studio-700 hover:border-emerald-500/60 bg-studio-850/70 hover:bg-studio-850 p-3 transition group">
+          <input type="file" id="inputTelemetry" accept=".fit,.gpx,application/gpx+xml,application/octet-stream" class="hidden" />
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-studio-800 group-hover:bg-emerald-500/10 text-slate-300 group-hover:text-emerald-400 flex items-center justify-center shrink-0 transition">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-200 truncate" id="telemetryFileName">Import iGPSPORT File</p>
+              <p class="text-[11px] text-slate-400 truncate" id="telemetryMetaInfo">.FIT or .GPX Activity</p>
+            </div>
+          </div>
+        </label>
+      </section>
+
+      <!-- 2. Timestamp Alignment & Sync -->
+      <section class="space-y-3 pt-3 border-t border-studio-800">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Telemetry Sync</h2>
+          <span id="syncModeTag" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-studio-800 text-sky-400">AUTO</span>
+        </div>
+
+        <div class="rounded-xl bg-studio-850 border border-studio-800 p-3 space-y-2.5 text-[11px]">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Video Start:</span>
+            <span id="lblVideoStart" class="font-mono text-slate-200">--:--:--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Ride Start:</span>
+            <span id="lblRideStart" class="font-mono text-slate-200">--:--:--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Ride Duration:</span>
+            <span id="lblRideDuration" class="font-mono text-slate-200">--</span>
+          </div>
+        </div>
+
+        <!-- Fine Offset Slider -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300 font-medium">Fine Offset</span>
+            <span id="lblOffsetValue" class="font-mono font-bold text-sky-400">+0.0s</span>
+          </div>
+          <input type="range" id="sliderOffset" min="-30" max="30" step="0.1" value="0" class="w-full" />
+          <div class="grid grid-cols-4 gap-1.5 pt-1">
+            <button data-nudge="-1" class="nudge-btn py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-[11px] font-mono font-semibold text-slate-200 transition">-1.0s</button>
+            <button data-nudge="-0.1" class="nudge-btn py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-[11px] font-mono font-semibold text-slate-200 transition">-0.1s</button>
+            <button data-nudge="0.1" class="nudge-btn py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-[11px] font-mono font-semibold text-slate-200 transition">+0.1s</button>
+            <button data-nudge="1" class="nudge-btn py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-[11px] font-mono font-semibold text-slate-200 transition">+1.0s</button>
+          </div>
+        </div>
+
+        <!-- Quick Sync Helpers -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnSyncToStart" class="py-2 px-2.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-[11px] font-semibold text-slate-200 transition text-center">
+            Align to Ride Start
+          </button>
+          <button id="btnAutoTimestamp" class="py-2 px-2.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-[11px] font-semibold text-sky-300 transition text-center">
+            Auto UTC Sync
+          </button>
+        </div>
+
+        <!-- Manual Base Video Start Override (if file mtime was altered by AirDrop/WhatsApp) -->
+        <div class="pt-1">
+          <label class="block text-[11px] text-slate-400 mb-1">Clip Position in Ride (%)</label>
+          <input type="range" id="sliderRideSeek" min="0" max="100" step="0.1" value="0" class="w-full" />
+          <p class="text-[10px] text-slate-500 mt-1">Tip: If iPhone stripped EXIF dates, scrub this slider to match the road section, then fine-tune with ±0.1s.</p>
+        </div>
+      </section>
+
+      <!-- 3. Output Aspect Ratio & Units -->
+      <section class="space-y-3 pt-3 border-t border-studio-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Canvas & Units</h2>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1.5">Aspect Ratio</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-aspect="original" class="aspect-btn py-1.5 px-2 rounded-lg bg-sky-500/20 border border-sky-500 text-[11px] font-semibold text-sky-300 transition">Original</button>
+            <button data-aspect="9:16" class="aspect-btn py-1.5 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">9:16 Reel</button>
+            <button data-aspect="16:9" class="aspect-btn py-1.5 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">16:9 Wide</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-300">Speed & Distance Units</span>
+          <div class="inline-flex rounded-lg bg-studio-800 p-0.5 border border-studio-700">
+            <button id="btnUnitMetric" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-sky-500 text-white transition">km/h</button>
+            <button id="btnUnitImperial" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white transition">mph</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER STAGE: Live Canvas Preview & Transport Controls -->
+    <main class="flex-1 flex flex-col bg-studio-950 min-w-0 relative">
+
+      <!-- Canvas Viewport Container -->
+      <div id="canvasContainer" class="flex-1 checkerboard-bg flex items-center justify-center p-3 sm:p-6 overflow-hidden relative min-h-[340px]">
+        <canvas id="previewCanvas" class="rounded-xl shadow-2xl border border-studio-800 max-w-full max-h-full object-contain cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Hidden source video element -->
+        <video id="sourceVideo" playsinline muted crossorigin="anonymous" class="hidden"></video>
+
+        <!-- Empty State Overlay -->
+        <div id="emptyStateOverlay" class="absolute inset-0 flex items-center justify-center p-6 pointer-events-none">
+          <div class="bg-studio-900/90 backdrop-blur-md border border-studio-700 rounded-2xl p-6 max-w-md text-center shadow-2xl pointer-events-auto space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">Drop iPhone Video & iGPSPORT File</h3>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                Load your iPhone <span class="text-slate-200 font-medium">.MOV/.MP4</span> and iGPSPORT <span class="text-slate-200 font-medium">.FIT/.GPX</span> on the left, or launch an instant simulated ride to test gauges and export.
+              </p>
+            </div>
+            <button id="btnEmptyDemo" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-xs font-bold text-white shadow-lg shadow-sky-500/20 transition">
+              Launch Demo Ride & Telemetry Preview
+            </button>
+          </div>
+        </div>
+
+        <!-- Export Progress Modal Overlay -->
+        <div id="exportOverlay" class="hidden absolute inset-0 bg-studio-950/85 backdrop-blur-md flex items-center justify-center p-6 z-30">
+          <div class="bg-studio-900 border border-studio-700 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center">
+            <div class="w-10 h-10 rounded-full border-2 border-sky-500 border-t-transparent animate-spin mx-auto"></div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Rendering Telemetry Video...</h3>
+              <p class="text-xs text-slate-400 mt-1" id="exportStatusText">Compositing frames in real-time</p>
+            </div>
+            <div class="w-full bg-studio-800 rounded-full h-2.5 overflow-hidden">
+              <div id="exportProgressBar" class="bg-gradient-to-r from-sky-400 to-indigo-500 h-full w-0 transition-all duration-150"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-mono text-slate-400">
+              <span id="exportPercent">0%</span>
+              <span id="exportTimeElapsed">00:00 / 00:00</span>
+            </div>
+            <button id="btnCancelExport" class="w-full py-2 rounded-lg bg-studio-800 hover:bg-rose-500/20 hover:text-rose-300 border border-studio-700 text-xs font-semibold text-slate-300 transition">
+              Cancel Render
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Transport & Timeline Bar -->
+      <div class="bg-studio-900 border-t border-studio-800 px-4 py-3 space-y-2 shrink-0">
+        <!-- Scrubber -->
+        <div class="flex items-center gap-3">
+          <span id="lblCurrentTime" class="font-mono text-xs text-slate-300 w-12 text-right">00:00</span>
+          <input type="range" id="timelineScrubber" min="0" max="100" step="0.05" value="0" class="flex-1" />
+          <span id="lblTotalTime" class="font-mono text-xs text-slate-400 w-12">00:00</span>
+        </div>
+
+        <!-- Playback Buttons + Live Telemetry Readout Pill -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btnPlayPause" class="w-9 h-9 rounded-lg bg-sky-500 hover:bg-sky-400 text-white flex items-center justify-center shadow transition" title="Play / Pause">
+              <svg id="iconPlay" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+
+            <button id="btnStepBack" class="px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs font-mono text-slate-300 transition" title="Back 2s">-2s</button>
+            <button id="btnStepFwd" class="px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs font-mono text-slate-300 transition" title="Forward 2s">+2s</button>
+
+            <select id="selectPlaybackRate" class="bg-studio-800 border border-studio-700 rounded-lg px-2 py-1.5 text-xs font-mono text-slate-200 focus:outline-none">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </div>
+
+          <!-- Live Data Strip -->
+          <div class="flex items-center gap-3 text-[11px] font-mono bg-studio-850 border border-studio-800 px-3 py-1.5 rounded-lg overflow-x-auto">
+            <span class="text-sky-400 font-bold" id="liveReadoutSpeed">0.0 km/h</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-rose-400" id="liveReadoutHR">-- bpm</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-amber-400" id="liveReadoutCad">-- rpm</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-emerald-400" id="liveReadoutAlt">-- m</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR: HUD Widgets, Layout & Theme Customization -->
+    <aside class="w-full lg:w-80 bg-studio-900 border-t lg:border-t-0 lg:border-l border-studio-800 p-4 overflow-y-auto shrink-0 space-y-5">
+
+      <!-- Layout Presets -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">HUD Layout Preset</h2>
+          <span class="text-[10px] text-slate-500">Drag gauges on canvas</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-layout="broadcast" class="layout-btn py-2 px-2 rounded-lg bg-sky-500/20 border border-sky-500 text-[11px] font-semibold text-sky-300 transition">Pro Bar</button>
+          <button data-layout="corners" class="layout-btn py-2 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">Corners</button>
+          <button data-layout="vertical" class="layout-btn py-2 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">Reel Stack</button>
+        </div>
+      </section>
+
+      <!-- Active Telemetry Widgets -->
+      <section class="space-y-2.5 pt-3 border-t border-studio-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Telemetry Gauges</h2>
+        <div class="space-y-2" id="widgetToggles">
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span class="text-xs font-medium text-slate-200">Speedometer Arc</span>
+            </div>
+            <input type="checkbox" data-widget="speed" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              <span class="text-xs font-medium text-slate-200">Heart Rate + Zone</span>
+            </div>
+            <input type="checkbox" data-widget="hr" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span class="text-xs font-medium text-slate-200">Cadence (RPM)</span>
+            </div>
+            <input type="checkbox" data-widget="cadence" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              <span class="text-xs font-medium text-slate-200">Power (Watts)</span>
+            </div>
+            <input type="checkbox" data-widget="power" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-xs font-medium text-slate-200">Elevation & Grade %</span>
+            </div>
+            <input type="checkbox" data-widget="elevation" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              <span class="text-xs font-medium text-slate-200">Mini GPS Route Map</span>
+            </div>
+            <input type="checkbox" data-widget="map" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700 transition">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+              <span class="text-xs font-medium text-slate-200">Distance & Ride Clock</span>
+            </div>
+            <input type="checkbox" data-widget="stats" checked class="w-4 h-4 accent-sky-500 rounded" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Visual Styling & Chroma Key -->
+      <section class="space-y-3 pt-3 border-t border-studio-800">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Visual Style & Overlay</h2>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1.5">HUD Theme</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-theme="dark-glass" class="theme-btn py-1.5 px-2.5 rounded-lg bg-sky-500/20 border border-sky-500 text-[11px] font-semibold text-sky-300 transition">Dark Glass</button>
+            <button data-theme="clean-light" class="theme-btn py-1.5 px-2.5 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">Clean Light</button>
+            <button data-theme="neon-pro" class="theme-btn py-1.5 px-2.5 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">Neon Pro</button>
+            <button data-theme="minimal" class="theme-btn py-1.5 px-2.5 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition">Minimal Text</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-300">Accent Color</span>
+          <div class="flex items-center gap-1.5">
+            <button data-color="#38bdf8" class="color-swatch w-5 h-5 rounded-full bg-sky-400 ring-2 ring-white"></button>
+            <button data-color="#10b981" class="color-swatch w-5 h-5 rounded-full bg-emerald-500"></button>
+            <button data-color="#f97316" class="color-swatch w-5 h-5 rounded-full bg-orange-500"></button>
+            <button data-color="#f43f5e" class="color-swatch w-5 h-5 rounded-full bg-rose-500"></button>
+            <button data-color="#eab308" class="color-swatch w-5 h-5 rounded-full bg-yellow-400"></button>
+            <input type="color" id="inputAccentColor" value="#38bdf8" class="w-6 h-6 rounded bg-transparent border-0 cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300">HUD Scale</span>
+            <span id="lblHudScale" class="font-mono text-sky-400">100%</span>
+          </div>
+          <input type="range" id="sliderHudScale" min="0.65" max="1.45" step="0.05" value="1" class="w-full" />
+        </div>
+
+        <!-- Overlay-Only Mode for external NLEs (CapCut, Resolve, Premiere) -->
+        <div class="pt-2 border-t border-studio-800 space-y-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div>
+              <span class="text-xs font-semibold text-slate-200 block">Overlay-Only Mode</span>
+              <span class="text-[10px] text-slate-400">Hide video for external editors</span>
+            </div>
+            <input type="checkbox" id="chkOverlayOnly" class="w-4 h-4 accent-emerald-500 rounded" />
+          </label>
+
+          <div id="overlayBgOptions" class="hidden grid grid-cols-2 gap-1.5 pt-1">
+            <button data-overlaybg="green" class="ovbg-btn py-1.5 px-2 rounded-lg bg-emerald-600/30 border border-emerald-500 text-[11px] font-semibold text-emerald-300">Chroma Green</button>
+            <button data-overlaybg="transparent" class="ovbg-btn py-1.5 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300">Transparent Alpha</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * VeloHUD Studio — Pure Client-Side FIT/GPX Parser, Sync Engine & HUD Renderer
+     * ============================================================================
+     */
+
+    // --- Global Application State ---
+    const state = {
+      videoLoaded: false,
+      isDemoMode: false,
+      videoDuration: 0,
+      videoWidth: 1920,
+      videoHeight: 1080,
+      videoStartMs: null,      // Epoch ms of frame 0
+      hasAudioTrack: false,
+
+      telemetryRecords: [],    // Sorted array of { t (epoch ms), lat, lon, alt, speed (m/s), hr, cad, power, dist (m), grade (%) }
+      rideStartMs: null,
+      rideEndMs: null,
+      hasPower: false,
+      hasHR: false,
+      hasCadence: false,
+      gpsBounds: null,         // { minLat, maxLat, minLon, maxLon }
+
+      offsetSeconds: 0,        // Manual fine offset added to video timestamp
+      aspectMode: 'original',  // 'original' | '9:16' | '16:9'
+      units: 'metric',         // 'metric' | 'imperial'
+      theme: 'dark-glass',     // 'dark-glass' | 'clean-light' | 'neon-pro' | 'minimal'
+      accentColor: '#38bdf8',
+      hudScale: 1.0,
+      overlayOnly: false,
+      overlayBg: 'green',      // 'green' | 'transparent'
+
+      widgets: {
+        speed: true,
+        hr: true,
+        cadence: true,
+        power: true,
+        elevation: true,
+        map: true,
+        stats: true
+      },
+
+      // Normalized widget anchor positions (0..1 relative to canvas width/height)
+      widgetPositions: {},
+      draggingWidget: null,
+      dragOffset: { x: 0, y: 0 },
+
+      // Demo simulation state
+      demoPlaying: false,
+      demoTime: 0,
+      demoLastFrameTime: 0,
+
+      // Export state
+      isExporting: false,
+      exportCancelled: false
+    };
+
+    // --- DOM References ---
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const videoEl = document.getElementById('sourceVideo');
+
+    // --- Toast Notification Helper (Never uses alert()) ---
+    function showToast(msg, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastMsg');
+      text.textContent = msg;
+      icon.className = type === 'error' ? 'text-rose-400 shrink-0' : (type === 'success' ? 'text-emerald-400 shrink-0' : 'text-sky-400 shrink-0');
+      icon.textContent = type === 'error' ? '▲' : (type === 'success' ? '✓' : '●');
+      banner.classList.remove('hidden');
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => banner.classList.add('hidden'), 5000);
+    }
+
+    // --- Formatting Utilities ---
+    function formatDuration(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatClockTime(epochMs) {
+      if (!epochMs) return '--:--:--';
+      const d = new Date(epochMs);
+      return d.toTimeString().split(' ')[0];
+    }
+
+    // Haversine distance in meters
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = x => x * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    /**
+     * ============================================================================
+     * 1. PURE-JS BINARY FIT & XML GPX PARSERS (iGPSPORT Compatible)
+     * ============================================================================
+     */
+    function parseGPX(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, 'application/xml');
+      const trkpts = Array.from(doc.getElementsByTagName('trkpt'));
+      if (!trkpts.length) throw new Error('No <trkpt> GPS trackpoints found in GPX file.');
+
+      const records = [];
+      let cumulativeDist = 0;
+
+      for (let i = 0; i < trkpts.length; i++) {
+        const pt = trkpts[i];
+        const lat = parseFloat(pt.getAttribute('lat'));
+        const lon = parseFloat(pt.getAttribute('lon'));
+        const eleNode = pt.getElementsByTagName('ele')[0];
+        const timeNode = pt.getElementsByTagName('time')[0];
+
+        const alt = eleNode ? parseFloat(eleNode.textContent) : 0;
+        const t = timeNode ? Date.parse(timeNode.textContent) : (Date.now() + i * 1000);
+
+        // Parse Garmin/iGPSPORT TrackPointExtension values (hr, cad, power/watts)
+        let hr = null, cad = null, power = null, speed = null;
+        const allChildren = pt.getElementsByTagName('*');
+        for (const el of allChildren) {
+          const tag = el.localName ? el.localName.toLowerCase() : el.tagName.toLowerCase();
+          const val = parseFloat(el.textContent);
+          if (isNaN(val)) continue;
+          if (tag === 'hr' || tag === 'heartrate') hr = val;
+          else if (tag === 'cad' || tag === 'cadence') cad = val;
+          else if (tag === 'power' || tag === 'watts') power = val;
+          else if (tag === 'speed') speed = val;
+        }
+
+        if (i > 0 && !isNaN(lat) && !isNaN(lon)) {
+          const prev = records[records.length - 1];
+          const d = haversineMeters(prev.lat, prev.lon, lat, lon);
+          cumulativeDist += d;
+          const dt = (t - prev.t) / 1000;
+          if (speed === null && dt > 0) {
+            speed = d / dt; // m/s
+          }
+        }
+
+        records.push({
+          t,
+          lat,
+          lon,
+          alt: isNaN(alt) ? 0 : alt,
+          speed: speed !== null && isFinite(speed) ? Math.max(0, speed) : 0,
+          hr,
+          cad,
+          power,
+          dist: cumulativeDist,
+          grade: 0
+        });
+      }
+
+      return postProcessTelemetry(records);
+    }
+
+    /**
+     * Lightweight Pure-JS Garmin/ANT+ FIT Binary Protocol Decoder
+     * Decodes File Header, Definition Messages (with Developer Fields), and Record Messages (mesg_num = 20)
+     */
+    function parseFIT(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const bytes = new Uint8Array(arrayBuffer);
+      if (view.byteLength < 14) throw new Error('FIT file is too small or corrupted.');
+
+      const headerSize = view.getUint8(0);
+      const sig = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+      if (sig !== '.FIT') throw new Error('Invalid FIT signature header.');
+
+      const dataSize = view.getUint32(4, true);
+      const endOffset = Math.min(view.byteLength, headerSize + dataSize);
+      let offset = headerSize;
+
+      const localMesgDefs = {};
+      const records = [];
+      let lastTimestamp = null;
+
+      // FIT Epoch starts 1989-12-31T00:00:00Z -> 631065600 seconds after Unix Epoch
+      const FIT_EPOCH_OFFSET_SEC = 631065600;
+      const SEMICIRCLE_TO_DEG = 180 / Math.pow(2, 31);
+
+      // Base type byte sizes
+      const baseTypeSizes = {
+        0: 1, 1: 1, 2: 1, 3: 2, 4: 2, 5: 4, 6: 4, 7: 1,
+        8: 4, 9: 8, 10: 1, 11: 2, 12: 4, 13: 1, 14: 8, 15: 8, 16: 8
+      };
+
+      function readFieldValue(off, size, baseType, littleEndian) {
+        const typeNum = baseType & 0x1F;
+        if (off + size > view.byteLength) return null;
+        try {
+          switch (typeNum) {
+            case 0: case 2: case 10: case 13: { // uint8 / enum
+              const v = view.getUint8(off);
+              return v === 0xFF ? null : v;
+            }
+            case 1: { // sint8
+              const v = view.getInt8(off);
+              return v === 0x7F ? null : v;
+            }
+            case 3: { // sint16
+              const v = view.getInt16(off, littleEndian);
+              return v === 0x7FFF ? null : v;
+            }
+            case 4: case 11: { // uint16
+              const v = view.getUint16(off, littleEndian);
+              return v === 0xFFFF ? null : v;
+            }
+            case 5: { // sint32
+              const v = view.getInt32(off, littleEndian);
+              return v === 0x7FFFFFFF ? null : v;
+            }
+            case 6: case 12: { // uint32
+              const v = view.getUint32(off, littleEndian);
+              return v === 0xFFFFFFFF ? null : v;
+            }
+            case 8: { // float32
+              return view.getFloat32(off, littleEndian);
+            }
+            case 9: { // float64
+              return view.getFloat64(off, littleEndian);
+            }
+            default:
+              return null;
+          }
+        } catch {
+          return null;
+        }
+      }
+
+      while (offset < endOffset) {
+        const recordHeader = view.getUint8(offset++);
+        const isCompressedTs = (recordHeader & 0x80) !== 0;
+
+        if (isCompressedTs) {
+          const localMesgType = (recordHeader >> 5) & 0x03;
+          const timeOffset = recordHeader & 0x1F;
+          if (lastTimestamp !== null) {
+            let newTs = (lastTimestamp & ~0x1F) + timeOffset;
+            if (timeOffset < (lastTimestamp & 0x1F)) newTs += 32;
+            lastTimestamp = newTs;
+          }
+          const def = localMesgDefs[localMesgType];
+          if (!def) break;
+          parseDataMessage(def, lastTimestamp);
+        } else {
+          const isDefinition = (recordHeader & 0x40) !== 0;
+          const hasDevData = (recordHeader & 0x20) !== 0;
+          const localMesgType = recordHeader & 0x0F;
+
+          if (isDefinition) {
+            offset++; // reserved byte
+            const arch = view.getUint8(offset++);
+            const littleEndian = arch === 0;
+            const globalMesgNum = view.getUint16(offset, littleEndian);
+            offset += 2;
+            const numFields = view.getUint8(offset++);
+            const fields = [];
+            for (let i = 0; i < numFields; i++) {
+              fields.push({
+                num: view.getUint8(offset++),
+                size: view.getUint8(offset++),
+                baseType: view.getUint8(offset++)
+              });
+            }
+            let devBytes = 0;
+            if (hasDevData) {
+              const numDevFields = view.getUint8(offset++);
+              for (let i = 0; i < numDevFields; i++) {
+                offset++; // field_num
+                devBytes += view.getUint8(offset++);
+                offset++; // dev_data_index
+              }
+            }
+            localMesgDefs[localMesgType] = { globalMesgNum, littleEndian, fields, devBytes };
+          } else {
+            const def = localMesgDefs[localMesgType];
+            if (!def) break;
+            parseDataMessage(def, null);
+          }
+        }
+      }
+
+      function parseDataMessage(def, compressedTs) {
+        const raw = {};
+        for (const f of def.fields) {
+          const val = readFieldValue(offset, f.size, f.baseType, def.littleEndian);
+          offset += f.size;
+          if (val !== null) raw[f.num] = val;
+        }
+        offset += def.devBytes;
+
+        // Track global timestamp field (253) across messages
+        if (raw[253] !== undefined) {
+          lastTimestamp = raw[253];
+        }
+
+        // Global Message 20 = 'record' (per-second cycling telemetry)
+        if (def.globalMesgNum === 20) {
+          const fitTs = raw[253] !== undefined ? raw[253] : compressedTs;
+          if (fitTs === null || fitTs === undefined) return;
+
+          const epochMs = (fitTs + FIT_EPOCH_OFFSET_SEC) * 1000;
+          const lat = raw[0] !== undefined ? raw[0] * SEMICIRCLE_TO_DEG : null;
+          const lon = raw[1] !== undefined ? raw[1] * SEMICIRCLE_TO_DEG : null;
+
+          // Altitude: field 78 (enhanced_altitude, uint32, scale 5, offset 500) or field 2 (altitude, uint16, scale 5, offset 500)
+          let alt = 0;
+          if (raw[78] !== undefined) alt = (raw[78] / 5) - 500;
+          else if (raw[2] !== undefined) alt = (raw[2] / 5) - 500;
+
+          // Speed: field 73 (enhanced_speed, uint32, scale 1000 m/s) or field 6 (speed, uint16, scale 1000 m/s)
+          let speed = 0;
+          if (raw[73] !== undefined) speed = raw[73] / 1000;
+          else if (raw[6] !== undefined) speed = raw[6] / 1000;
+
+          const hr = raw[3] !== undefined ? raw[3] : null;
+          const cad = raw[4] !== undefined ? raw[4] : null;
+          const power = raw[7] !== undefined ? raw[7] : null;
+          const dist = raw[5] !== undefined ? raw[5] / 100 : null; // meters
+
+          records.push({
+            t: epochMs,
+            lat,
+            lon,
+            alt,
+            speed: Math.max(0, speed),
+            hr,
+            cad,
+            power,
+            dist,
+            grade: 0
+          });
+        }
+      }
+
+      if (!records.length) throw new Error('No telemetry record messages found in FIT file.');
+      return postProcessTelemetry(records);
+    }
+
+    /**
+     * Smooth elevation & compute road gradient (%), cumulative distance, and sensor flags
+     */
+    function postProcessTelemetry(records) {
+      records.sort((a, b) => a.t - b.t);
+
+      // Compute cumulative distance if missing
+      let cumDist = 0;
+      for (let i = 0; i < records.length; i++) {
+        if (records[i].dist === null || records[i].dist === undefined) {
+          if (i > 0 && records[i].lat !== null && records[i - 1].lat !== null) {
+            cumDist += haversineMeters(records[i - 1].lat, records[i - 1].lon, records[i].lat, records[i].lon);
+          }
+          records[i].dist = cumDist;
+        }
+      }
+
+      // Compute smoothed gradient (%) over a ~30m window
+      for (let i = 0; i < records.length; i++) {
+        let j = i;
+        while (j > 0 && (records[i].dist - records[j].dist) < 25) j--;
+        const dDist = records[i].dist - records[j].dist;
+        const dAlt = records[i].alt - records[j].alt;
+        if (dDist > 8) {
+          const rawGrade = (dAlt / dDist) * 100;
+          records[i].grade = Math.max(-35, Math.min(35, rawGrade));
+        } else {
+          records[i].grade = i > 0 ? records[i - 1].grade * 0.85 : 0;
+        }
+      }
+
+      // Compute GPS bounding box
+      let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+      let hasGPS = false;
+      for (const r of records) {
+        if (r.lat !== null && r.lon !== null && Math.abs(r.lat) <= 90 && Math.abs(r.lon) <= 180) {
+          hasGPS = true;
+          if (r.lat < minLat) minLat = r.lat;
+          if (r.lat > maxLat) maxLat = r.lat;
+          if (r.lon < minLon) minLon = r.lon;
+          if (r.lon > maxLon) maxLon = r.lon;
+        }
+      }
+
+      state.telemetryRecords = records;
+      state.rideStartMs = records[0].t;
+      state.rideEndMs = records[records.length - 1].t;
+      state.hasPower = records.some(r => r.power !== null && r.power > 0);
+      state.hasHR = records.some(r => r.hr !== null && r.hr > 0);
+      state.hasCadence = records.some(r => r.cad !== null && r.cad > 0);
+      state.gpsBounds = hasGPS ? { minLat, maxLat, minLon, maxLon } : null;
+
+      return records;
+    }
+
+    /**
+     * Extract QuickTime / MP4 'mvhd' creation_time atom from iPhone .MOV / .MP4 files
+     */
+    async function extractVideoCreationTime(file) {
+      try {
+        // Read first 256KB (moov atom is usually at start or end; check start first, then tail)
+        const headBuf = await file.slice(0, Math.min(file.size, 262144)).arrayBuffer();
+        let ts = scanBufferForMvhd(headBuf);
+        if (!ts && file.size > 262144) {
+          const tailStart = Math.max(0, file.size - 524288);
+          const tailBuf = await file.slice(tailStart, file.size).arrayBuffer();
+          ts = scanBufferForMvhd(tailBuf);
+        }
+        return ts || file.lastModified;
+      } catch {
+        return file.lastModified;
+      }
+    }
+
+    function scanBufferForMvhd(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      // QuickTime epoch starts 1904-01-01T00:00:00Z -> 2082844800 seconds before Unix epoch
+      const QT_EPOCH_OFFSET = 2082844800;
+
+      for (let i = 4; i < bytes.length - 20; i++) {
+        if (bytes[i] === 0x6D && bytes[i + 1] === 0x76 && bytes[i + 2] === 0x68 && bytes[i + 3] === 0x64) {
+          const version = bytes[i + 4];
+          let creationSec = 0;
+          if (version === 0) {
+            creationSec = view.getUint32(i + 8, false);
+          } else if (version === 1 && i + 16 < bytes.length) {
+            const hi = view.getUint32(i + 8, false);
+            const lo = view.getUint32(i + 12, false);
+            creationSec = hi * 4294967296 + lo;
+          }
+          if (creationSec > QT_EPOCH_OFFSET + 946684800) { // After year 2000
+            return (creationSec - QT_EPOCH_OFFSET) * 1000;
+          }
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Binary search & linear interpolation for exact telemetry sample at target epoch ms
+     */
+    function getTelemetryAtEpoch(targetMs) {
+      const recs = state.telemetryRecords;
+      if (!recs.length) return null;
+
+      if (targetMs <= recs[0].t) return recs[0];
+      if (targetMs >= recs[recs.length - 1].t) return recs[recs.length - 1];
+
+      let lo = 0, hi = recs.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (recs[mid].t === targetMs) return recs[mid];
+        if (recs[mid].t < targetMs) lo = mid + 1;
+        else hi = mid - 1;
+      }
+
+      const i1 = Math.max(0, hi);
+      const i2 = Math.min(recs.length - 1, lo);
+      const r1 = recs[i1];
+      const r2 = recs[i2];
+      const span = r2.t - r1.t;
+      const alpha = span > 0 ? (targetMs - r1.t) / span : 0;
+
+      const lerp = (a, b) => (a !== null && b !== null) ? a + (b - a) * alpha : (a ?? b);
+
+      return {
+        t: targetMs,
+        lat: lerp(r1.lat, r2.lat),
+        lon: lerp(r1.lon, r2.lon),
+        alt: lerp(r1.alt, r2.alt),
+        speed: lerp(r1.speed, r2.speed),
+        hr: r1.hr !== null ? Math.round(lerp(r1.hr, r2.hr ?? r1.hr)) : null,
+        cad: r1.cad !== null ? Math.round(lerp(r1.cad, r2.cad ?? r1.cad)) : null,
+        power: r1.power !== null ? Math.round(lerp(r1.power, r2.power ?? r1.power)) : null,
+        dist: lerp(r1.dist, r2.dist),
+        grade: lerp(r1.grade, r2.grade),
+        progressRatio: (targetMs - state.rideStartMs) / Math.max(1, state.rideEndMs - state.rideStartMs)
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 2. SYNTHETIC DEMO RIDE & PROCEDURAL CYCLING POV GENERATOR
+     * ============================================================================
+     */
+    function loadSampleDemoRide() {
+      const durationSec = 45; // 45-second dynamic sprint + climb loop
+      const baseEpoch = Date.now() - durationSec * 1000;
+      const records = [];
+      let dist = 0;
+      let alt = 142.0;
+      let lat = -7.7956;
+      let lon = 110.3695;
+
+      for (let s = 0; s <= durationSec; s++) {
+        // Realistic speed wave: acceleration -> climb -> descent sprint -> corner brake
+        let speedKmh = 31 + 9 * Math.sin(s * 0.16) + 5 * Math.cos(s * 0.37);
+        if (s > 36) speedKmh = Math.max(8, 34 - (s - 36) * 3.2); // Braking into hairpin at end
+        const speedMs = speedKmh / 3.6;
+
+        const grade = 3.2 * Math.sin(s * 0.14 + 0.5);
+        alt += (speedMs * (grade / 100));
+        dist += speedMs;
+
+        // Curved scenic loop GPS coordinates
+        const heading = s * 0.045 + Math.sin(s * 0.1) * 0.3;
+        lat += (Math.cos(heading) * speedMs) / 111320;
+        lon += (Math.sin(heading) * speedMs) / (111320 * Math.cos(lat * Math.PI / 180));
+
+        const hr = Math.round(146 + 22 * Math.sin(s * 0.12 - 0.5) + (speedKmh > 35 ? 8 : 0));
+        const cad = speedKmh < 12 ? 0 : Math.round(86 + 11 * Math.cos(s * 0.22));
+        const power = speedKmh < 12 ? 0 : Math.round(215 + 95 * Math.sin(s * 0.18) + grade * 14);
+
+        records.push({
+          t: baseEpoch + s * 1000,
+          lat,
+          lon,
+          alt,
+          speed: speedMs,
+          hr,
+          cad,
+          power,
+          dist,
+          grade
+        });
+      }
+
+      postProcessTelemetry(records);
+
+      state.isDemoMode = true;
+      state.videoLoaded = true;
+      state.videoDuration = durationSec;
+      state.videoWidth = 1280;
+      state.videoHeight = 720;
+      state.videoStartMs = baseEpoch;
+      state.offsetSeconds = 0;
+      state.demoTime = 0;
+      state.demoPlaying = true;
+      state.demoLastFrameTime = performance.now();
+
+      document.getElementById('emptyStateOverlay').classList.add('hidden');
+      document.getElementById('videoFileName').textContent = 'Demo_Alpine_Climb.mov';
+      document.getElementById('videoMetaInfo').textContent = '1280×720 • 60fps Synthetic POV';
+      document.getElementById('telemetryFileName').textContent = 'iGPSPORT_iGS630_Ride.fit';
+      document.getElementById('telemetryMetaInfo').textContent = `${records.length} pts • HR + CAD + PWR`;
+      document.getElementById('mediaStatusBadge').textContent = 'Demo Active';
+      document.getElementById('mediaStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+
+      updateSyncUI();
+      applyLayoutPreset('broadcast');
+      updatePlayPauseIcons(true);
+      showToast('Loaded simulated iGPSPORT ride & POV road footage!', 'success');
+    }
+
+    // Draws an animated first-person road/mountain cycling scene when in Demo Mode
+    function drawSyntheticCyclingPOV(w, h, timeSec, telemetry) {
+      const speedKmh = telemetry ? telemetry.speed * 3.6 : 30;
+      const grade = telemetry ? telemetry.grade : 0;
+      const horizonY = h * (0.44 + grade * 0.008);
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#0f172a');
+      skyGrad.addColorStop(0.55, '#1e3a8a');
+      skyGrad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, horizonY + 2);
+
+      // Sun glow
+      ctx.save();
+      const sunX = w * 0.72 + Math.sin(timeSec * 0.08) * (w * 0.08);
+      const sunY = horizonY * 0.42;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, w * 0.18);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      sunGlow.addColorStop(0.25, 'rgba(253, 186, 116, 0.35)');
+      sunGlow.addColorStop(1, 'rgba(253, 186, 116, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.fillRect(0, 0, w, horizonY);
+      ctx.restore();
+
+      // Distant Mountain Ridges
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      for (let x = 0; x <= w; x += w / 16) {
+        const peak = Math.sin(x * 0.004 + 1.2) * (h * 0.09) + Math.cos(x * 0.009) * (h * 0.04);
+        ctx.lineTo(x, horizonY - Math.max(8, peak + h * 0.04));
+      }
+      ctx.lineTo(w, horizonY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground / Valley
+      const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      groundGrad.addColorStop(0, '#14532d');
+      groundGrad.addColorStop(1, '#052e16');
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Perspective Asphalt Road
+      const curveOffset = Math.sin(timeSec * 0.45) * (w * 0.14);
+      const vanishX = w * 0.5 + curveOffset;
+      const roadBottomHalf = w * 0.42;
+      const roadTopHalf = w * 0.025;
+
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.moveTo(vanishX - roadTopHalf, horizonY);
+      ctx.lineTo(vanishX + roadTopHalf, horizonY);
+      ctx.lineTo(w * 0.5 + roadBottomHalf, h);
+      ctx.lineTo(w * 0.5 - roadBottomHalf, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Road Shoulder White Lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = Math.max(2, w * 0.003);
+      ctx.beginPath();
+      ctx.moveTo(vanishX - roadTopHalf * 0.9, horizonY);
+      ctx.lineTo(w * 0.5 - roadBottomHalf * 0.92, h);
+      ctx.moveTo(vanishX + roadTopHalf * 0.9, horizonY);
+      ctx.lineTo(w * 0.5 + roadBottomHalf * 0.92, h);
+      ctx.stroke();
+
+      // Moving Center Dashed Line (speed-reactive)
+      const phase = (timeSec * (speedKmh * 0.18)) % 1;
+      ctx.fillStyle = '#facc15';
+      for (let i = 0; i < 10; i++) {
+        const p1 = Math.pow((i + phase) / 10, 2.1);
+        const p2 = Math.pow((i + phase + 0.45) / 10, 2.1);
+        if (p1 >= 1) continue;
+        const y1 = horizonY + (h - horizonY) * p1;
+        const y2 = horizonY + (h - horizonY) * Math.min(1, p2);
+        const cx1 = vanishX + (w * 0.5 - vanishX) * p1;
+        const cx2 = vanishX + (w * 0.5 - vanishX) * Math.min(1, p2);
+        const halfW1 = Math.max(1, w * 0.005 * p1);
+        const halfW2 = Math.max(1.5, w * 0.006 * Math.min(1, p2));
+
+        ctx.beginPath();
+        ctx.moveTo(cx1 - halfW1, y1);
+        ctx.lineTo(cx1 + halfW1, y1);
+        ctx.lineTo(cx2 + halfW2, y2);
+        ctx.lineTo(cx2 - halfW2, y2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. HUD LAYOUT PRESETS & CANVAS TELEMETRY WIDGET RENDERER
+     * ============================================================================
+     */
+    function applyLayoutPreset(preset) {
+      if (preset === 'broadcast') {
+        state.widgetPositions = {
+          speed:     { x: 0.04, y: 0.72 },
+          hr:        { x: 0.25, y: 0.78 },
+          cadence:   { x: 0.40, y: 0.78 },
+          power:     { x: 0.55, y: 0.78 },
+          elevation: { x: 0.70, y: 0.78 },
+          stats:     { x: 0.04, y: 0.05 },
+          map:       { x: 0.80, y: 0.05 }
+        };
+      } else if (preset === 'corners') {
+        state.widgetPositions = {
+          speed:     { x: 0.04, y: 0.73 },
+          map:       { x: 0.80, y: 0.72 },
+          hr:        { x: 0.04, y: 0.05 },
+          cadence:   { x: 0.20, y: 0.05 },
+          power:     { x: 0.36, y: 0.05 },
+          elevation: { x: 0.81, y: 0.05 },
+          stats:     { x: 0.54, y: 0.05 }
+        };
+      } else if (preset === 'vertical') {
+        state.widgetPositions = {
+          stats:     { x: 0.06, y: 0.04 },
+          map:       { x: 0.66, y: 0.04 },
+          speed:     { x: 0.06, y: 0.74 },
+          hr:        { x: 0.48, y: 0.74 },
+          cadence:   { x: 0.74, y: 0.74 },
+          power:     { x: 0.48, y: 0.86 },
+          elevation: { x: 0.74, y: 0.86 }
+        };
+      }
+    }
+    applyLayoutPreset('broadcast');
+
+    // Theme Palette Helper
+    function getThemeStyles() {
+      switch (state.theme) {
+        case 'clean-light':
+          return {
+            bg: 'rgba(255, 255, 255, 0.88)',
+            border: 'rgba(15, 23, 42, 0.14)',
+            textPrimary: '#0f172a',
+            textMuted: '#475569',
+            trackBg: 'rgba(15, 23, 42, 0.12)',
+            shadow: 'rgba(0, 0, 0, 0.18)'
+          };
+        case 'neon-pro':
+          return {
+            bg: 'rgba(6, 10, 20, 0.84)',
+            border: state.accentColor,
+            textPrimary: '#ffffff',
+            textMuted: '#94a3b8',
+            trackBg: 'rgba(255, 255, 255, 0.12)',
+            shadow: 'rgba(0, 0, 0, 0.55)'
+          };
+        case 'minimal':
+          return {
+            bg: 'rgba(0, 0, 0, 0)',
+            border: 'rgba(0, 0, 0, 0)',
+            textPrimary: '#ffffff',
+            textMuted: 'rgba(255, 255, 255, 0.82)',
+            trackBg: 'rgba(255, 255, 255, 0.25)',
+            shadow: 'rgba(0, 0, 0, 0.85)'
+          };
+        default: // dark-glass
+          return {
+            bg: 'rgba(13, 17, 28, 0.78)',
+            border: 'rgba(255, 255, 255, 0.14)',
+            textPrimary: '#f8fafc',
+            textMuted: '#94a3b8',
+            trackBg: 'rgba(255, 255, 255, 0.12)',
+            shadow: 'rgba(0, 0, 0, 0.45)'
+          };
+      }
+    }
+
+    function drawRoundedCard(x, y, w, h, r, styles) {
+      if (state.theme === 'minimal') return;
+      ctx.save();
+      ctx.shadowColor = styles.shadow;
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = styles.bg;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      if (styles.border !== 'rgba(0, 0, 0, 0)') {
+        ctx.strokeStyle = styles.border;
+        ctx.lineWidth = state.theme === 'neon-pro' ? 1.8 : 1.2;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Store bounding boxes for interactive drag-and-drop on canvas
+    let renderedWidgetBoxes = {};
+
+    function renderAllHUDWidgets(W, H, data) {
+      renderedWidgetBoxes = {};
+      if (!data) return;
+
+      const baseScale = Math.min(W, H) / 720;
+      const S = baseScale * state.hudScale;
+      const styles = getThemeStyles();
+      const isMetric = state.units === 'metric';
+
+      ctx.save();
+      if (state.theme === 'minimal') {
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 2;
+      }
+
+      // 1. SPEEDOMETER ARC GAUGE
+      if (state.widgets.speed) {
+        const boxW = 190 * S;
+        const boxH = 148 * S;
+        const pos = state.widgetPositions.speed || { x: 0.04, y: 0.72 };
+        const x = pos.x * W;
+        const y = pos.y * H;
+        renderedWidgetBoxes.speed = { x, y, w: boxW, h: boxH };
+
+        drawRoundedCard(x, y, boxW, boxH, 16 * S, styles);
+
+        const speedVal = isMetric ? data.speed * 3.6 : data.speed * 2.23694;
+        const maxSpeed = isMetric ? 65 : 42;
+        const ratio = Math.min(1, Math.max(0, speedVal / maxSpeed));
+
+        const cx = x + boxW * 0.5;
+        const cy = y + boxH * 0.62;
+        const radius = 56 * S;
+        const startAngle = Math.PI * 0.82;
+        const endAngle = Math.PI * 2.18;
+
+        // Background track arc
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.strokeStyle = styles.trackBg;
+        ctx.lineWidth = 9 * S;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Active speed arc
+        if (ratio > 0.005) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, startAngle, startAngle + (endAngle - startAngle) * ratio);
+          ctx.strokeStyle = state.accentColor;
+          ctx.lineWidth = 9 * S;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Digital speed text
+        ctx.fillStyle = styles.textPrimary;
+        ctx.font = `800 ${Math.round(34 * S)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(speedVal.toFixed(1), cx, cy - 2 * S);
+
+        ctx.fillStyle = styles.textMuted;
+        ctx.font = `700 ${Math.round(11 * S)}px "Inter", sans-serif`;
+        ctx.fillText(isMetric ? 'KM/H' : 'MPH', cx, cy + 25 * S);
+      }
+
+      // Helper for compact telemetry pill cards (HR, Cadence, Power, Elevation)
+      function drawMetricPill(key, label, valueStr, unitStr, pillColor, subBadge = null) {
+        if (!state.widgets[key]) return;
+        const boxW = 132 * S;
+        const boxH = 92 * S;
+        const pos = state.widgetPositions[key] || { x: 0.3, y: 0.78 };
+        const x = pos.x * W;
+        const y = pos.y * H;
+        renderedWidgetBoxes[key] = { x, y, w: boxW, h: boxH };
+
+        drawRoundedCard(x, y, boxW, boxH, 14 * S, styles);
+
+        // Top accent indicator bar
+        ctx.fillStyle = pillColor;
+        ctx.beginPath();
+        ctx.roundRect(x + 12 * S, y + 10 * S, 22 * S, 3.5 * S, 2 * S);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = styles.textMuted;
+        ctx.font = `700 ${Math.round(10 * S)}px "Inter", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(label.toUpperCase(), x + 12 * S, y + 18 * S);
+
+        if (subBadge) {
+          ctx.fillStyle = pillColor;
+          ctx.font = `800 ${Math.round(9.5 * S)}px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'right';
+          ctx.fillText(subBadge, x + boxW - 12 * S, y + 18 * S);
+        }
+
+        // Main numeric value
+        ctx.fillStyle = styles.textPrimary;
+        ctx.font = `800 ${Math.round(26 * S)}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(valueStr, x + 12 * S, y + 66 * S);
+
+        // Unit label
+        const valWidth = ctx.measureText(valueStr).width;
+        ctx.fillStyle = styles.textMuted;
+        ctx.font = `600 ${Math.round(11 * S)}px "Inter", sans-serif`;
+        ctx.fillText(unitStr, x + 16 * S + valWidth, y + 66 * S);
+      }
+
+      // 2. HEART RATE + DYNAMIC ZONE COLOR
+      if (state.widgets.hr) {
+        const hr = data.hr;
+        let hrColor = '#f43f5e';
+        let zoneLabel = 'Z2';
+        if (hr) {
+          if (hr < 115) { hrColor = '#94a3b8'; zoneLabel = 'Z1'; }
+          else if (hr < 138) { hrColor = '#38bdf8'; zoneLabel = 'Z2'; }
+          else if (hr < 158) { hrColor = '#10b981'; zoneLabel = 'Z3'; }
+          else if (hr < 174) { hrColor = '#f59e0b'; zoneLabel = 'Z4'; }
+          else { hrColor = '#f43f5e'; zoneLabel = 'Z5'; }
+        }
+        drawMetricPill('hr', 'Heart Rate', hr !== null ? String(hr) : '--', 'bpm', hrColor, hr ? zoneLabel : null);
+      }
+
+      // 3. CADENCE
+      if (state.widgets.cadence) {
+        drawMetricPill('cadence', 'Cadence', data.cad !== null ? String(data.cad) : '--', 'rpm', '#fbbf24');
+      }
+
+      // 4. POWER
+      if (state.widgets.power) {
+        drawMetricPill('power', 'Power', data.power !== null ? String(data.power) : '--', 'W', '#c084fc');
+      }
+
+      // 5. ELEVATION & GRADE
+      if (state.widgets.elevation) {
+        const altVal = isMetric ? Math.round(data.alt) : Math.round(data.alt * 3.28084);
+        const gradeStr = `${data.grade >= 0 ? '+' : ''}${data.grade.toFixed(1)}%`;
+        const gradeColor = data.grade > 4 ? '#f97316' : (data.grade < -2 ? '#38bdf8' : '#10b981');
+        drawMetricPill('elevation', 'Altitude', String(altVal), isMetric ? 'm' : 'ft', gradeColor, gradeStr);
+      }
+
+      // 6. RIDE STATS (DISTANCE & ELAPSED TIME)
+      if (state.widgets.stats) {
+        const boxW = 225 * S;
+        const boxH = 54 * S;
+        const pos = state.widgetPositions.stats || { x: 0.04, y: 0.05 };
+        const x = pos.x * W;
+        const y = pos.y * H;
+        renderedWidgetBoxes.stats = { x, y, w: boxW, h: boxH };
+
+        drawRoundedCard(x, y, boxW, boxH, 12 * S, styles);
+
+        const distVal = isMetric ? (data.dist / 1000).toFixed(2) : (data.dist / 1609.344).toFixed(2);
+        const elapsedSec = Math.max(0, (data.t - state.rideStartMs) / 1000);
+
+        ctx.fillStyle = styles.textMuted;
+        ctx.font = `700 ${Math.round(9.5 * S)}px "Inter", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText('DISTANCE', x + 14 * S, y + 19 * S);
+        ctx.fillText('RIDE TIME', x + 120 * S, y + 19 * S);
+
+        ctx.fillStyle = styles.textPrimary;
+        ctx.font = `800 ${Math.round(16 * S)}px "JetBrains Mono", monospace`;
+        ctx.fillText(`${distVal} ${isMetric ? 'km' : 'mi'}`, x + 14 * S, y + 40 * S);
+        ctx.fillText(formatDuration(elapsedSec), x + 120 * S, y + 40 * S);
+      }
+
+      // 7. MINI GPS ROUTE MAP
+      if (state.widgets.map && state.gpsBounds) {
+        const boxSize = 148 * S;
+        const pos = state.widgetPositions.map || { x: 0.80, y: 0.05 };
+        const x = pos.x * W;
+        const y = pos.y * H;
+        renderedWidgetBoxes.map = { x, y, w: boxSize, h: boxSize };
+
+        drawRoundedCard(x, y, boxSize, boxSize, 16 * S, styles);
+
+        const pad = 18 * S;
+        const drawArea = boxSize - pad * 2;
+        const { minLat, maxLat, minLon, maxLon } = state.gpsBounds;
+        const latSpan = Math.max(0.0005, maxLat - minLat);
+        const lonSpan = Math.max(0.0005, maxLon - minLon);
+        const scale = Math.min(drawArea / lonSpan, drawArea / latSpan);
+        const offsetX = x + pad + (drawArea - lonSpan * scale) * 0.5;
+        const offsetY = y + pad + (drawArea - latSpan * scale) * 0.5;
+
+        const project = (lat, lon) => ({
+          px: offsetX + (lon - minLon) * scale,
+          py: offsetY + (maxLat - lat) * scale
+        });
+
+        // Full route track
+        const recs = state.telemetryRecords;
+        const step = Math.max(1, Math.floor(recs.length / 300));
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < recs.length; i += step) {
+          if (recs[i].lat === null) continue;
+          const p = project(recs[i].lat, recs[i].lon);
+          if (!started) { ctx.moveTo(p.px, p.py); started = true; }
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.strokeStyle = styles.trackBg;
+        ctx.lineWidth = 3 * S;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Completed trail up to current timestamp
+        ctx.beginPath();
+        started = false;
+        for (let i = 0; i < recs.length; i += step) {
+          if (recs[i].t > data.t) break;
+          if (recs[i].lat === null) continue;
+          const p = project(recs[i].lat, recs[i].lon);
+          if (!started) { ctx.moveTo(p.px, p.py); started = true; }
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.strokeStyle = state.accentColor;
+        ctx.lineWidth = 3.2 * S;
+        ctx.stroke();
+
+        // Live rider position marker
+        if (data.lat !== null && data.lon !== null) {
+          const curP = project(data.lat, data.lon);
+          ctx.beginPath();
+          ctx.arc(curP.px, curP.py, 7 * S, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(curP.px, curP.py, 4.5 * S, 0, Math.PI * 2);
+          ctx.fillStyle = state.accentColor;
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5 * S;
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * ============================================================================
+     * 4. MAIN COMPOSITOR & ANIMATION LOOP
+     * ============================================================================
+     */
+    function getOutputDimensions() {
+      const baseW = state.videoWidth || 1280;
+      const baseH = state.videoHeight || 720;
+      if (state.aspectMode === '9:16') {
+        return { w: 720, h: 1280 };
+      }
+      if (state.aspectMode === '16:9') {
+        return { w: 1280, h: 720 };
+      }
+      // Cap ultra-high 4K preview canvas to 1920px max edge for smooth 60fps browser rendering
+      const maxEdge = 1920;
+      if (Math.max(baseW, baseH) > maxEdge) {
+        const ratio = maxEdge / Math.max(baseW, baseH);
+        return { w: Math.round(baseW * ratio), h: Math.round(baseH * ratio) };
+      }
+      return { w: baseW, h: baseH };
+    }
+
+    function renderFrame() {
+      const { w, h } = getOutputDimensions();
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      const currentVideoSec = state.isDemoMode ? state.demoTime : (videoEl.currentTime || 0);
+      const targetEpochMs = (state.videoStartMs || state.rideStartMs || Date.now()) + (currentVideoSec + state.offsetSeconds) * 1000;
+      const telemetry = getTelemetryAtEpoch(targetEpochMs);
+
+      // 1. Clear or fill background
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.overlayOnly) {
+        if (state.overlayBg === 'green') {
+          ctx.fillStyle = '#00b140'; // Broadcast chroma-key green
+          ctx.fillRect(0, 0, w, h);
+        }
+      } else if (state.isDemoMode) {
+        drawSyntheticCyclingPOV(w, h, currentVideoSec, telemetry);
+      } else if (state.videoLoaded && videoEl.readyState >= 2) {
+        // Draw video aspect-fitted (cover / letterbox cleanly)
+        const vw = videoEl.videoWidth || w;
+        const vh = videoEl.videoHeight || h;
+        const scale = Math.max(w / vw, h / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        ctx.drawImage(videoEl, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+      } else {
+        ctx.fillStyle = '#0d1017';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Render HUD Telemetry Overlays
+      renderAllHUDWidgets(w, h, telemetry);
+
+      // 3. Update live transport readouts
+      updateLiveTransportUI(currentVideoSec, telemetry);
+    }
+
+    function updateLiveTransportUI(currentSec, telemetry) {
+      const dur = state.isDemoMode ? state.videoDuration : (videoEl.duration || 0);
+      document.getElementById('lblCurrentTime').textContent = formatDuration(currentSec);
+      document.getElementById('lblTotalTime').textContent = formatDuration(dur);
+
+      const scrubber = document.getElementById('timelineScrubber');
+      if (dur > 0 && document.activeElement !== scrubber) {
+        scrubber.max = dur;
+        scrubber.value = currentSec;
+      }
+
+      if (telemetry) {
+        const isMetric = state.units === 'metric';
+        const spd = isMetric ? `${(telemetry.speed * 3.6).toFixed(1)} km/h` : `${(telemetry.speed * 2.23694).toFixed(1)} mph`;
+        const alt = isMetric ? `${Math.round(telemetry.alt)} m` : `${Math.round(telemetry.alt * 3.28084)} ft`;
+        document.getElementById('liveReadoutSpeed').textContent = spd;
+        document.getElementById('liveReadoutHR').textContent = telemetry.hr !== null ? `${telemetry.hr} bpm` : '-- bpm';
+        document.getElementById('liveReadoutCad').textContent = telemetry.cad !== null ? `${telemetry.cad} rpm` : '-- rpm';
+        document.getElementById('liveReadoutAlt').textContent = alt;
+      }
+    }
+
+    function animationLoop(now) {
+      if (state.isDemoMode && state.demoPlaying && !state.isExporting) {
+        const dt = (now - state.demoLastFrameTime) / 1000;
+        const rate = parseFloat(document.getElementById('selectPlaybackRate').value) || 1;
+        state.demoTime += dt * rate;
+        if (state.demoTime >= state.videoDuration) {
+          state.demoTime = 0;
+        }
+      }
+      state.demoLastFrameTime = now;
+      renderFrame();
+      requestAnimationFrame(animationLoop);
+    }
+
+    /**
+     * ============================================================================
+     * 5. CLIENT-SIDE VIDEO EXPORT (MediaRecorder + Canvas CaptureStream)
+     * ============================================================================
+     */
+    async function exportCompositedVideo() {
+      if (!state.videoLoaded && !state.telemetryRecords.length) {
+        showToast('Please load a video/telemetry file or launch the Demo Ride first.', 'error');
+        return;
+      }
+      if (state.isExporting) return;
+
+      const duration = state.isDemoMode ? state.videoDuration : videoEl.duration;
+      if (!duration || !isFinite(duration)) {
+        showToast('Unable to determine video duration for export.', 'error');
+        return;
+      }
+
+      // Detect best supported MediaRecorder MIME type
+      const mimeCandidates = [
+        'video/mp4;codecs=avc1',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+      ];
+      const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      if (!mimeType) {
+        showToast('Your browser does not support MediaRecorder video export.', 'error');
+        return;
+      }
+
+      state.isExporting = true;
+      state.exportCancelled = false;
+      const exportOverlay = document.getElementById('exportOverlay');
+      const progressBar = document.getElementById('exportProgressBar');
+      const percentText = document.getElementById('exportPercent');
+      const timeText = document.getElementById('exportTimeElapsed');
+      exportOverlay.classList.remove('hidden');
+
+      // Pause normal playback and rewind to 0
+      if (state.isDemoMode) {
+        state.demoPlaying = false;
+        state.demoTime = 0;
+      } else {
+        videoEl.pause();
+        videoEl.currentTime = 0;
+        await new Promise(r => { videoEl.onseeked = r; });
+      }
+
+      const stream = canvas.captureStream(30);
+
+      // Attach audio track from source video if available and not in Overlay-Only mode
+      if (!state.isDemoMode && !state.overlayOnly && videoEl.captureStream) {
+        try {
+          const vidStream = videoEl.captureStream();
+          const audioTracks = vidStream.getAudioTracks();
+          audioTracks.forEach(track => stream.addTrack(track));
+        } catch (e) {
+          console.warn('Could not attach audio track:', e);
+        }
+      }
+
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 12_000_000 // 12 Mbps crisp export
+      });
+
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        exportOverlay.classList.add('hidden');
+        state.isExporting = false;
+        if (state.exportCancelled) {
+          showToast('Video export cancelled.', 'info');
+          return;
+        }
+        const blob = new Blob(chunks, { type: mimeType });
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `VeloHUD_Telemetry_${Date.now()}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        showToast(`Export complete! Saved .${ext.toUpperCase()} file.`, 'success');
+      };
+
+      recorder.start(250);
+
+      if (state.isDemoMode) {
+        const startPerf = performance.now();
+        const stepDemoExport = (now) => {
+          if (state.exportCancelled) {
+            recorder.stop();
+            return;
+          }
+          const elapsed = (now - startPerf) / 1000;
+          state.demoTime = Math.min(duration, elapsed);
+          renderFrame();
+
+          const pct = Math.min(100, Math.round((state.demoTime / duration) * 100));
+          progressBar.style.width = `${pct}%`;
+          percentText.textContent = `${pct}%`;
+          timeText.textContent = `${formatDuration(state.demoTime)} / ${formatDuration(duration)}`;
+
+          if (state.demoTime >= duration) {
+            recorder.stop();
+          } else {
+            requestAnimationFrame(stepDemoExport);
+          }
+        };
+        requestAnimationFrame(stepDemoExport);
+      } else {
+        videoEl.playbackRate = 1.0;
+        videoEl.muted = true;
+        await videoEl.play();
+
+        const monitorVideoExport = () => {
+          if (state.exportCancelled) {
+            videoEl.pause();
+            recorder.stop();
+            return;
+          }
+          const cur = videoEl.currentTime;
+          const pct = Math.min(100, Math.round((cur / duration) * 100));
+          progressBar.style.width = `${pct}%`;
+          percentText.textContent = `${pct}%`;
+          timeText.textContent = `${formatDuration(cur)} / ${formatDuration(duration)}`;
+
+          if (videoEl.ended || cur >= duration - 0.05) {
+            videoEl.pause();
+            recorder.stop();
+          } else {
+            requestAnimationFrame(monitorVideoExport);
+          }
+        };
+        requestAnimationFrame(monitorVideoExport);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. EVENT LISTENERS, FILE HANDLING & CANVAS DRAG INTERACTIONS
+     * ============================================================================
+     */
+    function updateSyncUI() {
+      document.getElementById('lblVideoStart').textContent = formatClockTime(state.videoStartMs);
+      document.getElementById('lblRideStart').textContent = formatClockTime(state.rideStartMs);
+      if (state.rideStartMs && state.rideEndMs) {
+        document.getElementById('lblRideDuration').textContent = formatDuration((state.rideEndMs - state.rideStartMs) / 1000);
+      }
+      const sign = state.offsetSeconds >= 0 ? '+' : '';
+      document.getElementById('lblOffsetValue').textContent = `${sign}${state.offsetSeconds.toFixed(1)}s`;
+      document.getElementById('sliderOffset').value = Math.max(-30, Math.min(30, state.offsetSeconds));
+    }
+
+    function autoAlignVideoAndRide() {
+      if (!state.videoStartMs || !state.rideStartMs) return;
+      // Check if video timestamp overlaps the ride window; if not, snap video start to ride start
+      if (state.videoStartMs < state.rideStartMs - 60000 || state.videoStartMs > state.rideEndMs + 60000) {
+        state.videoStartMs = state.rideStartMs;
+        state.offsetSeconds = 0;
+        document.getElementById('syncModeTag').textContent = 'ALIGNED';
+        showToast('Video clock differed from ride date — aligned video start to ride start.', 'info');
+      } else {
+        state.offsetSeconds = 0;
+        document.getElementById('syncModeTag').textContent = 'UTC MATCH';
+        showToast('Auto-synced video creation timestamp with iGPSPORT UTC clock!', 'success');
+      }
+      updateSyncUI();
+    }
+
+    // Video Input Handler
+    document.getElementById('inputVideo').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      state.isDemoMode = false;
+      state.demoPlaying = false;
+      const url = URL.createObjectURL(file);
+      videoEl.src = url;
+      videoEl.load();
+
+      const creationMs = await extractVideoCreationTime(file);
+      state.videoStartMs = creationMs;
+
+      videoEl.onloadedmetadata = () => {
+        state.videoLoaded = true;
+        state.videoDuration = videoEl.duration;
+        state.videoWidth = videoEl.videoWidth;
+        state.videoHeight = videoEl.videoHeight;
+
+        document.getElementById('emptyStateOverlay').classList.add('hidden');
+        document.getElementById('videoFileName').textContent = file.name;
+        document.getElementById('videoMetaInfo').textContent = `${videoEl.videoWidth}×${videoEl.videoHeight} • ${formatDuration(videoEl.duration)}`;
+        document.getElementById('mediaStatusBadge').textContent = 'Ready';
+        document.getElementById('mediaStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300';
+
+        if (state.rideStartMs) autoAlignVideoAndRide();
+        else updateSyncUI();
+      };
+    });
+
+    // Telemetry (.FIT / .GPX) Input Handler
+    document.getElementById('inputTelemetry').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        let records = [];
+        if (ext === 'fit') {
+          const buf = await file.arrayBuffer();
+          records = parseFIT(buf);
+        } else if (ext === 'gpx' || ext === 'xml') {
+          const txt = await file.text();
+          records = parseGPX(txt);
+        } else {
+          // Try binary FIT first, fallback to GPX XML
+          const buf = await file.arrayBuffer();
+          try { records = parseFIT(buf); }
+          catch { records = parseGPX(new TextDecoder().decode(buf)); }
+        }
+
+        const sensors = [
+          state.hasHR ? 'HR' : null,
+          state.hasCadence ? 'CAD' : null,
+          state.hasPower ? 'PWR' : null
+        ].filter(Boolean).join(' + ') || 'GPS + Speed';
+
+        document.getElementById('telemetryFileName').textContent = file.name;
+        document.getElementById('telemetryMetaInfo').textContent = `${records.length} pts • ${sensors}`;
+
+        if (!state.videoLoaded) {
+          // Enable telemetry-only preview mode if user hasn't dropped a video yet
+          state.videoStartMs = state.rideStartMs;
+          document.getElementById('emptyStateOverlay').classList.add('hidden');
+        } else {
+          autoAlignVideoAndRide();
+        }
+        updateSyncUI();
+        showToast(`Parsed ${records.length} iGPSPORT telemetry points (${sensors})!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(`Failed to parse file: ${err.message}`, 'error');
+      }
+    });
+
+    // Demo Mode Buttons
+    document.getElementById('btnDemoMode').addEventListener('click', loadSampleDemoRide);
+    document.getElementById('btnEmptyDemo').addEventListener('click', loadSampleDemoRide);
+
+    // Export & Cancel Buttons
+    document.getElementById('btnExport').addEventListener('click', exportCompositedVideo);
+    document.getElementById('btnCancelExport').addEventListener('click', () => {
+      state.exportCancelled = true;
+    });
+
+    // Offset Controls
+    document.getElementById('sliderOffset').addEventListener('input', (e) => {
+      state.offsetSeconds = parseFloat(e.target.value);
+      document.getElementById('syncModeTag').textContent = 'MANUAL';
+      updateSyncUI();
+    });
+
+    document.querySelectorAll('.nudge-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = parseFloat(btn.dataset.nudge);
+        state.offsetSeconds = Math.round((state.offsetSeconds + delta) * 10) / 10;
+        document.getElementById('syncModeTag').textContent = 'MANUAL';
+        updateSyncUI();
+      });
+    });
+
+    document.getElementById('btnSyncToStart').addEventListener('click', () => {
+      if (!state.rideStartMs) return;
+      state.videoStartMs = state.rideStartMs;
+      state.offsetSeconds = 0;
+      document.getElementById('sliderRideSeek').value = 0;
+      document.getElementById('syncModeTag').textContent = 'START=0';
+      updateSyncUI();
+      showToast('Aligned frame 00:00 with the start of your ride.', 'info');
+    });
+
+    document.getElementById('btnAutoTimestamp').addEventListener('click', autoAlignVideoAndRide);
+
+    document.getElementById('sliderRideSeek').addEventListener('input', (e) => {
+      if (!state.rideStartMs || !state.rideEndMs) return;
+      const pct = parseFloat(e.target.value) / 100;
+      const rideDurMs = state.rideEndMs - state.rideStartMs;
+      state.videoStartMs = state.rideStartMs + rideDurMs * pct;
+      state.offsetSeconds = 0;
+      document.getElementById('syncModeTag').textContent = `${Math.round(pct * 100)}% SEEK`;
+      updateSyncUI();
+    });
+
+    // Playback Controls
+    function updatePlayPauseIcons(isPlaying) {
+      document.getElementById('iconPlay').classList.toggle('hidden', isPlaying);
+      document.getElementById('iconPause').classList.toggle('hidden', !isPlaying);
+    }
+
+    document.getElementById('btnPlayPause').addEventListener('click', () => {
+      if (state.isDemoMode) {
+        state.demoPlaying = !state.demoPlaying;
+        state.demoLastFrameTime = performance.now();
+        updatePlayPauseIcons(state.demoPlaying);
+      } else if (state.videoLoaded) {
+        if (videoEl.paused) {
+          videoEl.play();
+          updatePlayPauseIcons(true);
+        } else {
+          videoEl.pause();
+          updatePlayPauseIcons(false);
+        }
+      }
+    });
+
+    document.getElementById('btnStepBack').addEventListener('click', () => {
+      if (state.isDemoMode) state.demoTime = Math.max(0, state.demoTime - 2);
+      else if (state.videoLoaded) videoEl.currentTime = Math.max(0, videoEl.currentTime - 2);
+    });
+
+    document.getElementById('btnStepFwd').addEventListener('click', () => {
+      if (state.isDemoMode) state.demoTime = Math.min(state.videoDuration, state.demoTime + 2);
+      else if (state.videoLoaded) videoEl.currentTime = Math.min(videoEl.duration, videoEl.currentTime + 2);
+    });
+
+    document.getElementById('selectPlaybackRate').addEventListener('change', (e) => {
+      if (state.videoLoaded) videoEl.playbackRate = parseFloat(e.target.value);
+    });
+
+    document.getElementById('timelineScrubber').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (state.isDemoMode) state.demoTime = val;
+      else if (state.videoLoaded) videoEl.currentTime = val;
+    });
+
+    // Aspect Ratio & Units
+    document.querySelectorAll('.aspect-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.aspect-btn').forEach(b => {
+          b.className = 'aspect-btn py-1.5 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition';
+        });
+        btn.className = 'aspect-btn py-1.5 px-2 rounded-lg bg-sky-500/20 border border-sky-500 text-[11px] font-semibold text-sky-300 transition';
+        state.aspectMode = btn.dataset.aspect;
+        if (state.aspectMode === '9:16') applyLayoutPreset('vertical');
+      });
+    });
+
+    document.getElementById('btnUnitMetric').addEventListener('click', () => {
+      state.units = 'metric';
+      document.getElementById('btnUnitMetric').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-sky-500 text-white transition';
+      document.getElementById('btnUnitImperial').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white transition';
+    });
+
+    document.getElementById('btnUnitImperial').addEventListener('click', () => {
+      state.units = 'imperial';
+      document.getElementById('btnUnitImperial').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-sky-500 text-white transition';
+      document.getElementById('btnUnitMetric').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 hover:text-white transition';
+    });
+
+    // Layout Presets & Widget Toggles
+    document.querySelectorAll('.layout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.layout-btn').forEach(b => {
+          b.className = 'layout-btn py-2 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition';
+        });
+        btn.className = 'layout-btn py-2 px-2 rounded-lg bg-sky-500/20 border border-sky-500 text-[11px] font-semibold text-sky-300 transition';
+        applyLayoutPreset(btn.dataset.layout);
+      });
+    });
+
+    document.querySelectorAll('#widgetToggles input[type="checkbox"]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        state.widgets[chk.dataset.widget] = chk.checked;
+      });
+    });
+
+    // Themes, Accent Color, Scale & Overlay-Only Mode
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.theme-btn').forEach(b => {
+          b.className = 'theme-btn py-1.5 px-2.5 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300 hover:bg-studio-700 transition';
+        });
+        btn.className = 'theme-btn py-1.5 px-2.5 rounded-lg bg-sky-500/20 border border-sky-500 text-[11px] font-semibold text-sky-300 transition';
+        state.theme = btn.dataset.theme;
+      });
+    });
+
+    document.querySelectorAll('.color-swatch').forEach(swatch => {
+      swatch.addEventListener('click', () => {
+        document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('ring-2', 'ring-white'));
+        swatch.classList.add('ring-2', 'ring-white');
+        state.accentColor = swatch.dataset.color;
+        document.getElementById('inputAccentColor').value = state.accentColor;
+      });
+    });
+
+    document.getElementById('inputAccentColor').addEventListener('input', (e) => {
+      state.accentColor = e.target.value;
+    });
+
+    document.getElementById('sliderHudScale').addEventListener('input', (e) => {
+      state.hudScale = parseFloat(e.target.value);
+      document.getElementById('lblHudScale').textContent = `${Math.round(state.hudScale * 100)}%`;
+    });
+
+    document.getElementById('chkOverlayOnly').addEventListener('change', (e) => {
+      state.overlayOnly = e.target.checked;
+      document.getElementById('overlayBgOptions').classList.toggle('hidden', !state.overlayOnly);
+    });
+
+    document.querySelectorAll('.ovbg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ovbg-btn').forEach(b => {
+          b.className = 'ovbg-btn py-1.5 px-2 rounded-lg bg-studio-800 border border-studio-700 text-[11px] font-semibold text-slate-300';
+        });
+        btn.className = 'ovbg-btn py-1.5 px-2 rounded-lg bg-emerald-600/30 border border-emerald-500 text-[11px] font-semibold text-emerald-300';
+        state.overlayBg = btn.dataset.overlaybg;
+      });
+    });
+
+    // Interactive Drag-and-Drop Repositioning of HUD Widgets on Canvas (Mouse + Touch)
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      const pt = getCanvasCoords(clientX, clientY);
+      const keys = Object.keys(renderedWidgetBoxes).reverse();
+      for (const key of keys) {
+        const b = renderedWidgetBoxes[key];
+        if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) {
+          state.draggingWidget = key;
+          state.dragOffset = { x: pt.x - b.x, y: pt.y - b.y };
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function handlePointerMove(clientX, clientY) {
+      if (!state.draggingWidget) return;
+      const pt = getCanvasCoords(clientX, clientY);
+      const box = renderedWidgetBoxes[state.draggingWidget];
+      const maxX = Math.max(0, canvas.width - (box ? box.w : 80));
+      const maxY = Math.max(0, canvas.height - (box ? box.h : 60));
+      const newX = Math.max(0, Math.min(maxX, pt.x - state.dragOffset.x));
+      const newY = Math.max(0, Math.min(maxY, pt.y - state.dragOffset.y));
+      state.widgetPositions[state.draggingWidget] = {
+        x: newX / canvas.width,
+        y: newY / canvas.height
+      };
+    }
+
+    canvas.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => { state.draggingWidget = null; });
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1 && handlePointerDown(e.touches[0].clientX, e.touches[0].clientY)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    window.addEventListener('touchmove', e => {
+      if (state.draggingWidget && e.touches.length === 1) {
+        handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+    window.addEventListener('touchend', () => { state.draggingWidget = null; });
+
+    // Start render loop on load
+    window.onload = () => {
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>

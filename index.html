@@ -1,467 +1,967 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeloHUD Studio — Telemetry Video Overlay</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>VeloHUD — Telemetry Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace']
-          },
-          colors: {
-            studio: {
-              950: '#090b0f',
-              900: '#0f1218',
-              850: '#141821',
-              800: '#1b202c',
-              700: '#272e3f'
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #272e3f; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3b465e; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    :root {
+      --bg0: #0d0d0d;
+      --bg1: #141414;
+      --bg2: #1a1a1a;
+      --bg3: #222222;
+      --border: #2a2a2a;
+      --border-hi: #333333;
+      --text0: #f0f0f0;
+      --text1: #a0a0a0;
+      --text2: #666666;
+      --accent: #e8ff47;
+      --accent-dim: rgba(232,255,71,0.12);
+      --accent-border: rgba(232,255,71,0.25);
+      --red: #ff5f5f;
+      --green: #4ade80;
+      --blue: #60a5fa;
+      --sidebar-w: 300px;
+    }
+
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12px;
+      background: var(--bg0);
+      color: var(--text0);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 2px; }
+
+    /* ── Range inputs ── */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       background: transparent;
       cursor: pointer;
+      width: 100%;
     }
     input[type="range"]::-webkit-slider-runnable-track {
-      height: 5px;
-      border-radius: 9999px;
-      background: #1b202c;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--bg3);
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -4.5px;
+      transition: transform 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    /* ── Checkboxes ── */
+    input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
       width: 14px;
       height: 14px;
-      border-radius: 9999px;
-      background: #38bdf8;
-      margin-top: -4.5px;
-      box-shadow: 0 0 0 2px #090b0f, 0 2px 6px rgba(56, 189, 248, 0.45);
-      transition: transform 0.12s ease;
+      border: 1px solid var(--border-hi);
+      border-radius: 3px;
+      background: var(--bg2);
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
     }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
+    input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    input[type="checkbox"]:checked::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      background: var(--bg0);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+      background: var(--bg0);
     }
 
-    .checkerboard-bg {
-      background-color: #090b0f;
+    /* ── Top bar ── */
+    #topbar {
+      height: 44px;
+      background: var(--bg1);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    #topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      color: var(--text0);
+      flex-shrink: 0;
+    }
+    #topbar .brand-icon {
+      width: 22px;
+      height: 22px;
+      background: var(--accent);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #topbar .brand-icon svg { color: #000; }
+
+    #headerTelemetryBar {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      overflow: hidden;
+    }
+    .tele-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 12px;
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .tele-item:first-child { padding-left: 0; }
+    .tele-label { color: var(--text2); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .tele-val { color: var(--text0); font-weight: 700; }
+    #liveReadoutSpeed { color: var(--accent); }
+    #liveReadoutDist { color: var(--green); }
+    #liveReadoutAlt { color: #fbbf24; }
+    #liveReadoutHR { color: var(--red); }
+    #liveReadoutCad { color: var(--blue); }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text1);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: var(--bg3); color: var(--text0); border-color: var(--border-hi); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .btn-primary:hover { background: #d4eb2e; }
+
+    /* ── Workspace ── */
+    #workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg1);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    /* Tab strip */
+    #tabStrip {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .inspector-tab {
+      flex: 1;
+      padding: 10px 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text2);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color 0.1s, border-color 0.1s;
+      font-family: inherit;
+    }
+    .inspector-tab:hover { color: var(--text1); }
+    .inspector-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Scrollable panel body */
+    #panelBody {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    /* Section header */
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text2);
+      margin-bottom: 8px;
+    }
+
+    /* Divider */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    /* File drop rows */
+    .file-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 8px;
+    }
+    .file-row:hover { border-color: var(--border-hi); background: var(--bg3); }
+    .file-row.has-file { border-color: var(--accent-border); }
+
+    .file-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .file-icon-video { background: rgba(96,165,250,0.1); color: var(--blue); }
+    .file-icon-tele { background: rgba(74,222,128,0.1); color: var(--green); }
+
+    .file-info { min-width: 0; flex: 1; }
+    .file-name { font-size: 11px; font-weight: 500; color: var(--text0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-meta { font-size: 10px; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Status pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      background: var(--bg3);
+      color: var(--text2);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Data grid */
+    .data-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .data-cell {
+      background: var(--bg2);
+      padding: 8px 10px;
+    }
+    .data-cell.span2 { grid-column: 1 / -1; }
+    .data-cell-label { font-size: 10px; color: var(--text2); margin-bottom: 2px; }
+    .data-cell-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text0);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .data-cell-value.accent { color: var(--accent); }
+
+    /* Sparkline wrapper */
+    .sparkline-wrap {
+      position: relative;
+      height: 36px;
+      background: var(--bg0);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .sparkline-wrap canvas { display: block; width: 100%; height: 100%; }
+    .sparkline-wrap input[type="range"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 2;
+    }
+
+    /* Offset nudge strip */
+    .nudge-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .nudge-btn {
+      padding: 4px 2px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      color: var(--text1);
+      cursor: pointer;
+      transition: background 0.1s, color 0.1s;
+      text-align: center;
+    }
+    .nudge-btn:hover { background: var(--border-hi); color: var(--text0); }
+
+    /* Row of two buttons */
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .btn-sm {
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      color: var(--text1);
+      font-family: inherit;
+      transition: background 0.1s, color 0.1s;
+      text-align: center;
+    }
+    .btn-sm:hover { background: var(--border-hi); color: var(--text0); }
+    .btn-sm.accent { background: var(--accent-dim); color: var(--accent); border-color: var(--accent-border); }
+    .btn-sm.accent:hover { background: rgba(232,255,71,0.2); }
+
+    /* Slider row */
+    .slider-row { margin-bottom: 10px; }
+    .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .slider-header span:first-child { color: var(--text1); }
+    .slider-header .val { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: var(--text0); }
+
+    /* Toggle rows for widgets */
+    .widget-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      transition: border-color 0.1s;
+    }
+    .widget-row:hover { border-color: var(--border-hi); }
+    .widget-row-left { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; color: var(--text0); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Preset / aspect / unit buttons — segmented look */
+    .seg-group { display: flex; gap: 4px; }
+    .seg-btn {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      color: var(--text1);
+      font-family: inherit;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+      text-align: center;
+    }
+    .seg-btn:hover { background: var(--bg3); color: var(--text0); border-color: var(--border-hi); }
+    .seg-btn.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent-border); font-weight: 600; }
+
+    /* Accent swatches */
+    .swatch-row { display: flex; gap: 6px; align-items: center; }
+    .accent-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .accent-swatch:hover { transform: scale(1.15); }
+    .accent-swatch.active { border-color: var(--text0); }
+
+    /* Sync tag */
+    .sync-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    /* Note text */
+    .note { font-size: 10px; color: var(--text2); line-height: 1.5; margin-top: 6px; }
+
+    /* ── Stage ── */
+    #stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg0);
+      min-width: 0;
+    }
+
+    #canvasContainer {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background-color: #0a0a0a;
       background-image:
-        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.045), transparent 65%),
-        linear-gradient(45deg, #0e1117 25%, transparent 25%),
-        linear-gradient(-45deg, #0e1117 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #0e1117 75%),
-        linear-gradient(-45deg, transparent 75%, #0e1117 75%);
-      background-size: 100% 100%, 24px 24px, 24px 24px, 24px 24px, 24px 24px;
-      background-position: 0 0, 0 0, 0 12px, 12px -12px, -12px 0;
+        linear-gradient(45deg, #111 25%, transparent 25%),
+        linear-gradient(-45deg, #111 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #111 75%),
+        linear-gradient(-45deg, transparent 75%, #111 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
 
     #previewCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 4px;
+      box-shadow: 0 0 0 1px var(--border), 0 24px 60px rgba(0,0,0,0.6);
       touch-action: none;
+      cursor: grab;
+    }
+    #previewCanvas:active { cursor: grabbing; }
+
+    /* Empty state */
+    #emptyStateOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .empty-card {
+      max-width: 380px;
+      width: 100%;
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 28px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      color: var(--accent);
+    }
+    .empty-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+    .empty-desc { font-size: 11px; color: var(--text1); line-height: 1.6; margin-bottom: 20px; }
+    .empty-desc code { font-family: 'JetBrains Mono', monospace; background: var(--bg3); padding: 1px 5px; border-radius: 3px; color: var(--text0); font-size: 10px; }
+    .empty-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+    /* ── Transport bar ── */
+    #transport {
+      height: 48px;
+      background: var(--bg1);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      flex-shrink: 0;
+    }
+
+    .transport-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text0);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.1s;
+    }
+    .transport-btn:hover { background: var(--border-hi); }
+
+    .time-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text1);
+      flex-shrink: 0;
+      width: 38px;
+      text-align: center;
+    }
+    #timelineScrubber { flex: 1; }
+
+    .vol-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text2);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.1s;
+    }
+    .vol-btn:hover { color: var(--text0); }
+
+    /* ── Export modal ── */
+    #exportModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #exportModal.flex { display: flex; }
+    .export-card {
+      max-width: 340px;
+      width: 100%;
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .export-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .export-title { font-size: 13px; font-weight: 600; }
+    #exportPctLabel { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .progress-track { height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-bottom: 12px; }
+    #exportProgressBar { height: 100%; background: var(--accent); width: 0; transition: width 0.15s; }
+    #exportStatusText { font-size: 11px; color: var(--text2); margin-bottom: 16px; }
+    .export-actions { display: flex; justify-content: flex-end; }
+
+    /* ── Toast ── */
+    #toastContainer {
+      position: fixed;
+      bottom: 60px;
+      right: 16px;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid;
+      pointer-events: none;
+      max-width: 300px;
+    }
+    .toast-info { background: var(--bg2); border-color: var(--border-hi); color: var(--text0); }
+    .toast-success { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.3); color: var(--green); }
+    .toast-error { background: rgba(255,95,95,0.08); border-color: rgba(255,95,95,0.3); color: var(--red); }
+
+    /* ── Responsive collapse ── */
+    @media (max-width: 900px) {
+      #workspace { flex-direction: column-reverse; }
+      #sidebar { width: 100%; border-right: none; border-top: 1px solid var(--border); max-height: 50vh; }
+      html, body { height: auto; overflow: auto; }
+      #stage { min-height: 50vw; }
     }
   </style>
 </head>
-<body class="bg-studio-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
+<body>
 
-  <!-- TOP NLE STUDIO HEADER -->
-  <header class="h-14 bg-studio-900/95 backdrop-blur border-b border-studio-800 px-4 flex items-center justify-between gap-3 shrink-0 z-30">
-    <!-- Brand -->
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
-        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+  <!-- ── Top bar ── -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
         </svg>
       </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm font-bold tracking-tight text-white truncate">VeloHUD Studio</h1>
-          <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">CLIENT-SIDE</span>
-        </div>
-        <p class="text-[11px] text-slate-400 truncate hidden sm:block">iGPSPORT (.FIT / .GPX) + iPhone & Action Cam Overlay</p>
+      VeloHUD
+    </div>
+
+    <div id="headerTelemetryBar">
+      <div class="tele-item">
+        <span class="tele-label">spd</span>
+        <span id="liveReadoutSpeed" class="tele-val">0.0 km/h</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">dist</span>
+        <span id="liveReadoutDist" class="tele-val">0.00 km</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">alt</span>
+        <span id="liveReadoutAlt" class="tele-val">0 m</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">hr</span>
+        <span id="liveReadoutHR" class="tele-val">-- bpm</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-label">cad</span>
+        <span id="liveReadoutCad" class="tele-val">-- rpm</span>
       </div>
     </div>
 
-    <!-- Center Live Telemetry Pill (Desktop) -->
-    <div id="headerTelemetryBar" class="hidden xl:flex items-center gap-4 px-3.5 py-1.5 rounded-xl bg-studio-950/90 border border-studio-800 text-xs font-mono">
-      <div class="flex items-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
-        <span class="text-slate-400">SPD</span>
-        <span id="liveReadoutSpeed" class="font-bold text-white">0.0 km/h</span>
-      </div>
-      <span class="text-studio-700">|</span>
-      <div class="flex items-center gap-1.5">
-        <span class="text-slate-400">DIST</span>
-        <span id="liveReadoutDist" class="font-bold text-emerald-400">0.00 km</span>
-      </div>
-      <span class="text-studio-700">|</span>
-      <div class="flex items-center gap-1.5">
-        <span class="text-slate-400">ALT</span>
-        <span id="liveReadoutAlt" class="font-semibold text-amber-400">0 m</span>
-      </div>
-      <span class="text-studio-700">|</span>
-      <div class="flex items-center gap-1.5">
-        <span class="text-slate-400">HR</span>
-        <span id="liveReadoutHR" class="font-semibold text-rose-400">-- bpm</span>
-      </div>
-      <span class="text-studio-700">|</span>
-      <div class="flex items-center gap-1.5">
-        <span class="text-slate-400">CAD</span>
-        <span id="liveReadoutCad" class="font-semibold text-indigo-400">-- rpm</span>
-      </div>
-    </div>
-
-    <!-- Right Primary Actions -->
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="btnDemoMode" class="px-3 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span>Load Sample Ride</span>
+    <div class="topbar-actions">
+      <button id="btnDemoMode" class="btn btn-ghost">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Sample Ride
       </button>
-
-      <button id="btnExport" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow-lg shadow-sky-500/25 transition flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      <button id="btnExport" class="btn btn-primary">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
         </svg>
-        <span>Export Video</span>
+        Export
       </button>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE: Clean Single Left Inspector + Dominant Full-Height Stage -->
-  <div class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
+  <!-- ── Workspace ── -->
+  <div id="workspace">
 
-    <!-- LEFT INSPECTOR SIDEBAR (340px on Desktop, Stacked cleanly below stage on Mobile) -->
-    <aside class="order-2 lg:order-1 w-full lg:w-[340px] bg-studio-900 border-t lg:border-t-0 lg:border-r border-studio-800 flex flex-col shrink-0 lg:h-full lg:overflow-hidden">
-
-      <!-- Compact Inspector Tab Switcher -->
-      <div class="grid grid-cols-3 gap-1 p-2 bg-studio-950/60 border-b border-studio-800 shrink-0">
-        <button data-tab="media" class="inspector-tab active py-1.5 px-2 rounded-lg text-xs font-semibold bg-studio-800 text-white shadow-sm transition">
-          1. Media & Sync
-        </button>
-        <button data-tab="hud" class="inspector-tab py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
-          2. HUD Gauges
-        </button>
-        <button data-tab="output" class="inspector-tab py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
-          3. Framing
-        </button>
+    <!-- ── Sidebar ── -->
+    <aside id="sidebar">
+      <div id="tabStrip">
+        <button data-tab="media" class="inspector-tab active">Media</button>
+        <button data-tab="hud" class="inspector-tab">HUD</button>
+        <button data-tab="output" class="inspector-tab">Output</button>
       </div>
 
-      <!-- Scrollable Tab Body -->
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+      <div id="panelBody">
 
-        <!-- TAB 1: MEDIA IMPORT & AUTO-SYNC -->
-        <div id="tab-media" class="tab-panel space-y-4">
-          <!-- Import Cards -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Source Files</span>
-              <span id="mediaStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-studio-800 text-slate-400">Awaiting Media</span>
-            </div>
+        <!-- TAB 1: MEDIA -->
+        <div id="tab-media" class="tab-panel">
 
-            <!-- Video Drop / Picker -->
-            <label class="group flex items-center gap-3 p-2.5 rounded-xl bg-studio-850 hover:bg-studio-800 border border-dashed border-studio-700 hover:border-sky-500/60 cursor-pointer transition">
-              <div class="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0 group-hover:scale-105 transition">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div class="min-w-0 flex-1">
-                <div id="videoFileName" class="text-xs font-semibold text-slate-100 truncate">Select Video (.MOV / .MP4)</div>
-                <div id="videoMetaInfo" class="text-[10px] text-slate-400 truncate">Reads QuickTime mvhd & ISO creation time</div>
-              </div>
-              <input type="file" id="inputVideo" accept="video/*,.mov,.mp4" class="hidden" />
-            </label>
-
-            <!-- Telemetry Drop / Picker -->
-            <label class="group flex items-center gap-3 p-2.5 rounded-xl bg-studio-850 hover:bg-studio-800 border border-dashed border-studio-700 hover:border-emerald-500/60 cursor-pointer transition">
-              <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-105 transition">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              </div>
-              <div class="min-w-0 flex-1">
-                <div id="telemetryFileName" class="text-xs font-semibold text-slate-100 truncate">Select Telemetry (.FIT / .GPX)</div>
-                <div id="telemetryMetaInfo" class="text-[10px] text-slate-400 truncate">iGPSPORT, Garmin, Wahoo, Strava</div>
-              </div>
-              <input type="file" id="inputTelemetry" accept=".fit,.gpx,.xml,application/octet-stream" class="hidden" />
-            </label>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span class="section-label" style="margin:0">Source files</span>
+            <span id="mediaStatusBadge" class="status-pill">Awaiting media</span>
           </div>
 
-          <!-- Timestamp & Ride Timeline Alignment -->
-          <div class="p-3 rounded-xl bg-studio-850 border border-studio-800 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Timestamp Sync</span>
-              <span id="syncModeTag" class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/25">AUTO</span>
-            </div>
-
-            <!-- Compact Readout Grid -->
-            <div class="grid grid-cols-2 gap-1.5 text-[10px] bg-studio-950/70 p-2 rounded-lg border border-studio-800/80">
-              <div>
-                <div class="text-slate-500">Video UTC (<span id="lblVideoTsSource">--</span>)</div>
-                <div id="lblVideoStart" class="font-mono text-slate-200 font-semibold truncate">--:--:--</div>
-              </div>
-              <div>
-                <div class="text-slate-500">Ride Window (UTC)</div>
-                <div id="lblRideWindow" class="font-mono text-slate-200 font-semibold truncate">--:--:--</div>
-              </div>
-              <div class="col-span-2 pt-1.5 mt-0.5 border-t border-studio-800 flex items-center justify-between">
-                <span class="text-slate-400">Clip Start Mark:</span>
-                <span id="lblClipRideMark" class="font-mono font-bold text-emerald-400">00:00 • 0.00 km</span>
-              </div>
-            </div>
-
-            <!-- Interactive Ride Position Sparkline Scrubber -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-[10px]">
-                <span class="text-slate-400 font-medium">Ride Timeline Position</span>
-                <span id="scrubberRidePreview" class="font-mono text-sky-400">0.00 km • 0.0 km/h</span>
-              </div>
-              <div class="relative h-9 rounded-lg bg-studio-950 border border-studio-800 overflow-hidden">
-                <canvas id="rideSparklineCanvas" class="w-full h-full block"></canvas>
-                <input type="range" id="sliderRideSeek" min="0" max="100" step="0.05" value="0" aria-label="Ride Timeline Position" class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-10" />
-              </div>
-            </div>
-
-            <!-- Fine Micro-Offset Slider -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-400">Fine Micro-Offset</span>
-                <span id="lblOffsetValue" class="font-mono font-bold text-sky-400">+0.0s</span>
-              </div>
-              <input type="range" id="sliderOffset" min="-30" max="30" step="0.1" value="0" class="w-full" />
-              <div class="grid grid-cols-6 gap-1">
-                <button data-nudge="-5" class="nudge-btn py-1 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-slate-200 transition">-5s</button>
-                <button data-nudge="-1" class="nudge-btn py-1 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-slate-200 transition">-1s</button>
-                <button data-nudge="-0.1" class="nudge-btn py-1 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-slate-200 transition">-0.1</button>
-                <button data-nudge="0.1" class="nudge-btn py-1 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-slate-200 transition">+0.1</button>
-                <button data-nudge="1" class="nudge-btn py-1 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-slate-200 transition">+1s</button>
-                <button data-nudge="5" class="nudge-btn py-1 rounded bg-studio-800 hover:bg-studio-700 text-[10px] font-mono text-slate-200 transition">+5s</button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5">
-              <button id="btnAutoTimestamp" class="py-1.5 px-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-[11px] font-semibold text-sky-300 transition">
-                Re-Auto Sync
-              </button>
-              <button id="btnSyncToStart" class="py-1.5 px-2 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-[11px] font-semibold text-slate-300 transition">
-                Jump to 00:00
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 2: HUD GAUGES & STYLE -->
-        <div id="tab-hud" class="tab-panel hidden space-y-4">
-          <!-- Layout Presets -->
-          <div class="space-y-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Layout Presets</span>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button data-preset="broadcast" class="preset-btn py-2 px-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-xs font-semibold text-sky-300 transition">Broadcast</button>
-              <button data-preset="minimal" class="preset-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition">Minimal</button>
-              <button data-preset="vertical" class="preset-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition">9:16 Reel</button>
-            </div>
-          </div>
-
-          <!-- Active Telemetry Widgets -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Visible Widgets</span>
-              <span class="text-[10px] text-slate-500">Drag gauges on video</span>
-            </div>
-
-            <label class="flex items-center justify-between p-2 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700">
-              <span class="text-xs font-medium text-slate-200 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Speedometer Arc</span>
-              <input type="checkbox" data-widget="speed" checked class="w-4 h-4 accent-sky-500 rounded" />
-            </label>
-
-            <label class="flex items-center justify-between p-2 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700">
-              <span class="text-xs font-medium text-slate-200 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>GPS Route Mini-Map</span>
-              <input type="checkbox" data-widget="map" checked class="w-4 h-4 accent-sky-500 rounded" />
-            </label>
-
-            <label class="flex items-center justify-between p-2 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700">
-              <span class="text-xs font-medium text-slate-200 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Heart Rate & Cadence</span>
-              <input type="checkbox" data-widget="biometrics" checked class="w-4 h-4 accent-sky-500 rounded" />
-            </label>
-
-            <label class="flex items-center justify-between p-2 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700">
-              <span class="text-xs font-medium text-slate-200 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Elevation & Grade %</span>
-              <input type="checkbox" data-widget="elevation" checked class="w-4 h-4 accent-sky-500 rounded" />
-            </label>
-
-            <label class="flex items-center justify-between p-2 rounded-xl bg-studio-850 border border-studio-800 cursor-pointer hover:border-studio-700">
-              <span class="text-xs font-medium text-slate-200 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Distance & Ride Time</span>
-              <input type="checkbox" data-widget="stats" checked class="w-4 h-4 accent-sky-500 rounded" />
-            </label>
-          </div>
-
-          <!-- Accent Color & Gauge Scale -->
-          <div class="p-3 rounded-xl bg-studio-850 border border-studio-800 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-slate-300">Accent Theme</span>
-              <div class="flex items-center gap-1.5">
-                <button data-accent="#38bdf8" class="accent-swatch w-5 h-5 rounded-full bg-sky-400 ring-2 ring-white ring-offset-2 ring-offset-studio-850"></button>
-                <button data-accent="#10b981" class="accent-swatch w-5 h-5 rounded-full bg-emerald-500"></button>
-                <button data-accent="#f97316" class="accent-swatch w-5 h-5 rounded-full bg-orange-500"></button>
-                <button data-accent="#f43f5e" class="accent-swatch w-5 h-5 rounded-full bg-rose-500"></button>
-                <button data-accent="#eab308" class="accent-swatch w-5 h-5 rounded-full bg-yellow-400"></button>
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <div class="flex justify-between text-xs">
-                <span class="text-slate-400">HUD Scale</span>
-                <span id="lblHudScale" class="font-mono text-slate-200">100%</span>
-              </div>
-              <input type="range" id="sliderHudScale" min="0.65" max="1.45" step="0.05" value="1" class="w-full" />
-            </div>
-
-            <div class="space-y-1">
-              <div class="flex justify-between text-xs">
-                <span class="text-slate-400">Card Opacity</span>
-                <span id="lblHudOpacity" class="font-mono text-slate-200">72%</span>
-              </div>
-              <input type="range" id="sliderHudOpacity" min="0.1" max="0.95" step="0.05" value="0.72" class="w-full" />
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 3: FRAMING, UNITS & OVERLAY EXPORT -->
-        <div id="tab-output" class="tab-panel hidden space-y-4">
-          <div class="space-y-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Aspect Ratio</span>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button data-aspect="original" class="aspect-btn py-2 px-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-xs font-semibold text-sky-300 transition">Original</button>
-              <button data-aspect="9:16" class="aspect-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition">9:16 Reel</button>
-              <button data-aspect="16:9" class="aspect-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition">16:9 Wide</button>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Measurement Units</span>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button data-units="metric" class="unit-btn py-2 px-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-xs font-semibold text-sky-300 transition">Metric (km/h, m)</button>
-              <button data-units="imperial" class="unit-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition">Imperial (mph, ft)</button>
-            </div>
-          </div>
-
-          <div class="p-3 rounded-xl bg-studio-850 border border-studio-800 space-y-2.5">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Background Mode</span>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button data-bg="video" class="bgmode-btn py-1.5 px-2 rounded-lg bg-sky-500/15 border border-sky-500/40 text-[11px] font-semibold text-sky-300 transition">Video</button>
-              <button data-bg="chroma" class="bgmode-btn py-1.5 px-2 rounded-lg bg-studio-900 border border-studio-700 text-[11px] font-semibold text-emerald-400 transition">Chroma</button>
-              <button data-bg="transparent" class="bgmode-btn py-1.5 px-2 rounded-lg bg-studio-900 border border-studio-700 text-[11px] font-semibold text-slate-300 transition">Alpha</button>
-            </div>
-            <p class="text-[10px] text-slate-400 leading-relaxed">
-              Use <strong>Chroma</strong> or <strong>Alpha</strong> to export gauges alone for external editors (DaVinci Resolve, Premiere, CapCut).
-            </p>
-          </div>
-        </div>
-
-      </div>
-    </aside>
-
-    <!-- CENTER DOMINANT VIDEO STAGE + CLEAN TRANSPORT BAR -->
-    <main class="order-1 lg:order-2 flex-1 flex flex-col bg-studio-950 min-w-0 relative lg:h-full">
-
-      <!-- Canvas Viewport -->
-      <div id="canvasContainer" class="flex-1 checkerboard-bg flex items-center justify-center p-3 sm:p-6 overflow-hidden relative min-h-[48vh] lg:min-h-0">
-        <canvas id="previewCanvas" class="rounded-xl shadow-2xl border border-studio-800/90 max-w-full max-h-full object-contain cursor-grab active:cursor-grabbing"></canvas>
-
-        <!-- Clean Empty State Overlay -->
-        <div id="emptyStateOverlay" class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
-          <div class="max-w-md w-full rounded-2xl bg-studio-900/95 backdrop-blur-md border border-studio-800 p-6 text-center shadow-2xl pointer-events-auto space-y-4">
-            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-center mx-auto text-sky-400">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          <label class="file-row">
+            <div class="file-icon file-icon-video">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
               </svg>
             </div>
-            <div class="space-y-1">
-              <h2 class="text-base font-bold text-white">Drop Your Footage & Ride File</h2>
-              <p class="text-xs text-slate-400 leading-relaxed">
-                Import your iPhone <span class="text-slate-200 font-mono">.MOV/.MP4</span> and iGPSPORT <span class="text-slate-200 font-mono">.FIT/.GPX</span> file. Creation timestamps auto-align locally in your browser.
-              </p>
+            <div class="file-info">
+              <div id="videoFileName" class="file-name">Select video (.MOV / .MP4)</div>
+              <div id="videoMetaInfo" class="file-meta">QuickTime mvhd timestamp auto-read</div>
             </div>
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <label for="inputVideo" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold cursor-pointer transition">
-                Choose Video
-              </label>
-              <label for="inputTelemetry" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold cursor-pointer transition">
-                Choose .FIT / .GPX
-              </label>
-              <button id="btnEmptyDemo" class="px-3.5 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-slate-200 text-xs font-semibold transition">
-                Try Sample Ride
-              </button>
+            <input type="file" id="inputVideo" accept="video/*,.mov,.mp4" style="display:none" />
+          </label>
+
+          <label class="file-row">
+            <div class="file-icon file-icon-tele">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </div>
+            <div class="file-info">
+              <div id="telemetryFileName" class="file-name">Select telemetry (.FIT / .GPX)</div>
+              <div id="telemetryMetaInfo" class="file-meta">iGPSPORT, Garmin, Wahoo, Strava</div>
+            </div>
+            <input type="file" id="inputTelemetry" accept=".fit,.gpx,.xml,application/octet-stream" style="display:none" />
+          </label>
+
+          <hr class="divider" />
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span class="section-label" style="margin:0">Timestamp sync</span>
+            <span id="syncModeTag" class="sync-tag">AUTO</span>
+          </div>
+
+          <div class="data-grid">
+            <div class="data-cell">
+              <div class="data-cell-label">Video UTC (<span id="lblVideoTsSource">--</span>)</div>
+              <div id="lblVideoStart" class="data-cell-value">--:--:--</div>
+            </div>
+            <div class="data-cell">
+              <div class="data-cell-label">Ride window</div>
+              <div id="lblRideWindow" class="data-cell-value">--:--:--</div>
+            </div>
+            <div class="data-cell span2">
+              <div class="data-cell-label">Clip start mark</div>
+              <div id="lblClipRideMark" class="data-cell-value accent">00:00 • 0.00 km</div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+            <span style="color:var(--text2);font-size:10px;">Ride position</span>
+            <span id="scrubberRidePreview" style="font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--accent)">0.00 km</span>
+          </div>
+          <div class="sparkline-wrap">
+            <canvas id="rideSparklineCanvas"></canvas>
+            <input type="range" id="sliderRideSeek" min="0" max="100" step="0.05" value="0" aria-label="Ride Timeline Position" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>Fine offset</span>
+              <span id="lblOffsetValue" class="val">+0.0s</span>
+            </div>
+            <input type="range" id="sliderOffset" min="-30" max="30" step="0.1" value="0" />
+          </div>
+
+          <div class="nudge-strip">
+            <button data-nudge="-5"  class="nudge-btn">−5s</button>
+            <button data-nudge="-1"  class="nudge-btn">−1s</button>
+            <button data-nudge="-0.1" class="nudge-btn">−0.1</button>
+            <button data-nudge="0.1" class="nudge-btn">+0.1</button>
+            <button data-nudge="1"   class="nudge-btn">+1s</button>
+            <button data-nudge="5"   class="nudge-btn">+5s</button>
+          </div>
+
+          <div class="btn-row">
+            <button id="btnAutoTimestamp" class="btn-sm accent">Re-sync</button>
+            <button id="btnSyncToStart" class="btn-sm">Jump 00:00</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: HUD -->
+        <div id="tab-hud" class="tab-panel" style="display:none">
+
+          <div class="section-label">Layout preset</div>
+          <div class="seg-group" style="margin-bottom:16px">
+            <button data-preset="broadcast" class="seg-btn active">Broadcast</button>
+            <button data-preset="minimal"   class="seg-btn">Minimal</button>
+            <button data-preset="vertical"  class="seg-btn">9:16 Reel</button>
+          </div>
+
+          <div class="section-label">Widgets <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text2)">&mdash; drag on canvas</span></div>
+
+          <label class="widget-row">
+            <div class="widget-row-left">
+              <span class="dot" style="background:#60a5fa"></span>Speed arc
+            </div>
+            <input type="checkbox" data-widget="speed" checked />
+          </label>
+          <label class="widget-row">
+            <div class="widget-row-left">
+              <span class="dot" style="background:#4ade80"></span>GPS mini-map
+            </div>
+            <input type="checkbox" data-widget="map" checked />
+          </label>
+          <label class="widget-row">
+            <div class="widget-row-left">
+              <span class="dot" style="background:#ff5f5f"></span>HR & cadence
+            </div>
+            <input type="checkbox" data-widget="biometrics" checked />
+          </label>
+          <label class="widget-row">
+            <div class="widget-row-left">
+              <span class="dot" style="background:#fbbf24"></span>Elevation & grade
+            </div>
+            <input type="checkbox" data-widget="elevation" checked />
+          </label>
+          <label class="widget-row" style="margin-bottom:16px">
+            <div class="widget-row-left">
+              <span class="dot" style="background:#a0a0a0"></span>Distance & time
+            </div>
+            <input type="checkbox" data-widget="stats" checked />
+          </label>
+
+          <hr class="divider" style="margin-top:0" />
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <span style="font-size:11px;color:var(--text1)">Accent color</span>
+            <div class="swatch-row">
+              <button data-accent="#e8ff47" class="accent-swatch active" style="background:#e8ff47"></button>
+              <button data-accent="#38bdf8" class="accent-swatch" style="background:#38bdf8"></button>
+              <button data-accent="#4ade80" class="accent-swatch" style="background:#4ade80"></button>
+              <button data-accent="#f97316" class="accent-swatch" style="background:#f97316"></button>
+              <button data-accent="#f43f5e" class="accent-swatch" style="background:#f43f5e"></button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>HUD scale</span>
+              <span id="lblHudScale" class="val">100%</span>
+            </div>
+            <input type="range" id="sliderHudScale" min="0.65" max="1.45" step="0.05" value="1" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span>Card opacity</span>
+              <span id="lblHudOpacity" class="val">72%</span>
+            </div>
+            <input type="range" id="sliderHudOpacity" min="0.1" max="0.95" step="0.05" value="0.72" />
+          </div>
+        </div>
+
+        <!-- TAB 3: OUTPUT -->
+        <div id="tab-output" class="tab-panel" style="display:none">
+
+          <div class="section-label">Aspect ratio</div>
+          <div class="seg-group" style="margin-bottom:16px">
+            <button data-aspect="original" class="seg-btn active">Original</button>
+            <button data-aspect="9:16"     class="seg-btn">9:16</button>
+            <button data-aspect="16:9"     class="seg-btn">16:9</button>
+          </div>
+
+          <div class="section-label">Units</div>
+          <div class="seg-group" style="margin-bottom:16px">
+            <button data-units="metric"   class="seg-btn active">Metric</button>
+            <button data-units="imperial" class="seg-btn">Imperial</button>
+          </div>
+
+          <div class="section-label">Background</div>
+          <div class="seg-group" style="margin-bottom:8px">
+            <button data-bg="video"       class="seg-btn active">Video</button>
+            <button data-bg="chroma"      class="seg-btn">Chroma</button>
+            <button data-bg="transparent" class="seg-btn">Alpha</button>
+          </div>
+          <p class="note">Use <strong>Chroma</strong> or <strong>Alpha</strong> to export gauges only for DaVinci Resolve, Premiere, or CapCut.</p>
+        </div>
+
+      </div><!-- /panelBody -->
+    </aside>
+
+    <!-- ── Stage ── -->
+    <main id="stage">
+      <div id="canvasContainer">
+        <canvas id="previewCanvas"></canvas>
+
+        <div id="emptyStateOverlay">
+          <div class="empty-card">
+            <div class="empty-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+              </svg>
+            </div>
+            <div class="empty-title">Drop footage &amp; ride data</div>
+            <p class="empty-desc">Load a <code>.MOV</code> / <code>.MP4</code> from your camera and a <code>.FIT</code> / <code>.GPX</code> from your GPS. Timestamps sync automatically in-browser.</p>
+            <div class="empty-actions">
+              <label for="inputVideo" class="btn btn-ghost" style="cursor:pointer">Choose video</label>
+              <label for="inputTelemetry" class="btn btn-ghost" style="cursor:pointer;color:var(--green);border-color:rgba(74,222,128,0.3)">Choose .FIT / .GPX</label>
+              <button id="btnEmptyDemo" class="btn btn-ghost">Try demo</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Bottom Video Transport Bar -->
-      <div class="h-14 bg-studio-900 border-t border-studio-800 px-4 flex items-center gap-3 shrink-0">
-        <button id="btnPlayPause" class="w-9 h-9 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 flex items-center justify-center text-white transition shrink-0" title="Play / Pause (Space)">
-          <svg id="iconPlay" class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="iconPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      <!-- Transport -->
+      <div id="transport">
+        <button id="btnPlayPause" class="transport-btn" title="Play / Pause (Space)">
+          <svg id="iconPlay" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="iconPause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-
-        <span id="lblCurrentTime" class="text-xs font-mono text-slate-300 w-12 text-right shrink-0">00:00</span>
-
-        <input type="range" id="timelineScrubber" min="0" max="100" step="0.01" value="0" class="flex-1" />
-
-        <span id="lblTotalTime" class="text-xs font-mono text-slate-500 w-12 shrink-0">00:00</span>
-
-        <button id="btnMute" class="w-8 h-8 rounded-lg hover:bg-studio-800 flex items-center justify-center text-slate-400 hover:text-white transition shrink-0" title="Toggle Audio">
-          <svg id="iconVolOn" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        <span id="lblCurrentTime" class="time-label">00:00</span>
+        <input type="range" id="timelineScrubber" min="0" max="100" step="0.01" value="0" />
+        <span id="lblTotalTime" class="time-label" style="color:var(--text2)">00:00</span>
+        <button id="btnMute" class="vol-btn" title="Toggle audio">
+          <svg id="iconVolOn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/><path d="M19.07 4.93a10 10 0 010 14.14"/>
           </svg>
-          <svg id="iconVolOff" class="w-4 h-4 hidden text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          <svg id="iconVolOff" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;color:var(--red)">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
           </svg>
         </button>
       </div>
     </main>
   </div>
 
-  <!-- EXPORT PROGRESS MODAL -->
-  <div id="exportModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="max-w-sm w-full rounded-2xl bg-studio-900 border border-studio-800 p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white">Rendering Telemetry Video</h3>
-        <span id="exportPctLabel" class="text-xs font-mono font-bold text-sky-400">0%</span>
+  <!-- ── Export modal ── -->
+  <div id="exportModal">
+    <div class="export-card">
+      <div class="export-header">
+        <span class="export-title">Rendering</span>
+        <span id="exportPctLabel">0%</span>
       </div>
-      <div class="w-full h-2 rounded-full bg-studio-800 overflow-hidden">
-        <div id="exportProgressBar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 w-0 transition-all duration-150"></div>
+      <div class="progress-track">
+        <div id="exportProgressBar"></div>
       </div>
-      <p id="exportStatusText" class="text-xs text-slate-400">Encoding frames locally in browser...</p>
-      <div class="flex justify-end">
-        <button id="btnCancelExport" class="px-3.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-xs font-semibold text-slate-200 transition">Cancel</button>
+      <p id="exportStatusText">Encoding frames locally in browser…</p>
+      <div class="export-actions">
+        <button id="btnCancelExport" class="btn btn-ghost">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toastContainer" class="fixed bottom-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- ── Toasts ── -->
+  <div id="toastContainer"></div>
 
   <!-- HIDDEN SOURCE VIDEO ELEMENT -->
   <video id="sourceVideo" playsinline class="hidden"></video>
@@ -531,19 +1031,16 @@
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
-      const colors = {
-        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
-        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
-        info: 'bg-studio-900/95 border-sky-500/40 text-slate-100'
-      };
+      const cls = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
       const el = document.createElement('div');
-      el.className = `px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur transition-all duration-300 ${colors[type] || colors.info}`;
+      el.className = `toast ${cls}`;
       el.textContent = message;
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(6px)';
-        setTimeout(() => el.remove(), 300);
+        el.style.transform = 'translateY(4px)';
+        el.style.transition = 'opacity 0.25s, transform 0.25s';
+        setTimeout(() => el.remove(), 280);
       }, 3600);
     }
 
@@ -919,13 +1416,13 @@
       state.demoPlaying = true;
       state.demoLastFrameTime = performance.now();
 
-      document.getElementById('emptyStateOverlay').classList.add('hidden');
-      document.getElementById('videoFileName').textContent = 'Sample_Cycling_POV.mov';
+      document.getElementById('emptyStateOverlay').style.display = 'none';
       document.getElementById('videoMetaInfo').textContent = '1920×1080 • 60fps Synthetic Road';
       document.getElementById('telemetryFileName').textContent = 'iGPSPORT_iGS630_Sample.fit';
       document.getElementById('telemetryMetaInfo').textContent = `${records.length} pts • HR + CAD + PWR`;
       document.getElementById('mediaStatusBadge').textContent = 'Sample Active';
-      document.getElementById('mediaStatusBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
+      document.getElementById('mediaStatusBadge').style.color = 'var(--green)';
+      document.getElementById('mediaStatusBadge').style.borderColor = 'rgba(74,222,128,0.3)';
 
       updateSyncUI();
       applyLayoutPreset('broadcast');
@@ -1464,9 +1961,7 @@
       const modal = document.getElementById('exportModal');
       const bar = document.getElementById('exportProgressBar');
       const pctLbl = document.getElementById('exportPctLabel');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
+      modal.style.display = 'flex';
       const stream = canvas.captureStream(30);
 
       const chunks = [];
@@ -1474,8 +1969,7 @@
 
       const finishExport = () => {
         state.isExporting = false;
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        modal.style.display = 'none';
         if (state.exportCancelled) {
           showToast('Export cancelled.', 'info');
           return;
@@ -1569,16 +2063,12 @@
      */
     document.querySelectorAll('.inspector-tab').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.inspector-tab').forEach(b => {
-          b.classList.remove('active', 'bg-studio-800', 'text-white', 'shadow-sm');
-          b.classList.add('text-slate-400');
-        });
-        btn.classList.add('active', 'bg-studio-800', 'text-white', 'shadow-sm');
-        btn.classList.remove('text-slate-400');
+        document.querySelectorAll('.inspector-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
 
         const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById(`tab-${target}`).classList.remove('hidden');
+        document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+        document.getElementById(`tab-${target}`).style.display = '';
         if (target === 'media') drawRideSparkline();
       });
     });
@@ -1654,11 +2144,12 @@
         state.videoWidth = videoEl.videoWidth;
         state.videoHeight = videoEl.videoHeight;
 
-        document.getElementById('emptyStateOverlay').classList.add('hidden');
+        document.getElementById('emptyStateOverlay').style.display = 'none';
         document.getElementById('videoFileName').textContent = file.name;
         document.getElementById('videoMetaInfo').textContent = `${videoEl.videoWidth}×${videoEl.videoHeight} • ${formatDuration(videoEl.duration)}`;
         document.getElementById('mediaStatusBadge').textContent = 'Ready';
-        document.getElementById('mediaStatusBadge').className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/25';
+        document.getElementById('mediaStatusBadge').style.color = 'var(--accent)';
+        document.getElementById('mediaStatusBadge').style.borderColor = 'var(--accent-border)';
 
         if (state.rideStartMs) autoAlignVideoAndRide();
         else updateSyncUI();
@@ -1693,7 +2184,7 @@
         if (!state.videoLoaded) {
           state.videoStartMs = state.rideStartMs;
           state.clipRideOffsetSec = 0;
-          document.getElementById('emptyStateOverlay').classList.add('hidden');
+          document.getElementById('emptyStateOverlay').style.display = 'none';
         } else {
           autoAlignVideoAndRide();
         }
@@ -1745,8 +2236,8 @@
     });
 
     function updatePlayPauseIcons(isPlaying) {
-      document.getElementById('iconPlay').classList.toggle('hidden', isPlaying);
-      document.getElementById('iconPause').classList.toggle('hidden', !isPlaying);
+      document.getElementById('iconPlay').style.display  = isPlaying  ? 'none'  : '';
+      document.getElementById('iconPause').style.display = isPlaying  ? ''      : 'none';
     }
 
     function togglePlayPause() {
@@ -1776,8 +2267,8 @@
 
     document.getElementById('btnMute').addEventListener('click', () => {
       videoEl.muted = !videoEl.muted;
-      document.getElementById('iconVolOn').classList.toggle('hidden', videoEl.muted);
-      document.getElementById('iconVolOff').classList.toggle('hidden', !videoEl.muted);
+      document.getElementById('iconVolOn').style.display  = videoEl.muted ? 'none' : '';
+      document.getElementById('iconVolOff').style.display = videoEl.muted ? ''     : 'none';
     });
 
     window.addEventListener('keydown', (e) => {
@@ -1797,8 +2288,8 @@
     document.querySelectorAll('.accent-swatch').forEach(btn => {
       btn.addEventListener('click', () => {
         state.accentColor = btn.dataset.accent;
-        document.querySelectorAll('.accent-swatch').forEach(b => b.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-studio-850'));
-        btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-studio-850');
+        document.querySelectorAll('.accent-swatch').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
       });
     });
 
@@ -1813,11 +2304,8 @@
     });
 
     function applyLayoutPreset(preset) {
-      document.querySelectorAll('.preset-btn').forEach(b => {
-        const active = b.dataset.preset === preset;
-        b.className = active
-          ? 'preset-btn py-2 px-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-xs font-semibold text-sky-300 transition'
-          : 'preset-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition';
+      document.querySelectorAll('[data-preset]').forEach(b => {
+        b.classList.toggle('active', b.dataset.preset === preset);
       });
 
       if (preset === 'broadcast') {
@@ -1848,44 +2336,35 @@
       }
     }
 
-    document.querySelectorAll('.preset-btn').forEach(btn => {
+    document.querySelectorAll('[data-preset]').forEach(btn => {
       btn.addEventListener('click', () => applyLayoutPreset(btn.dataset.preset));
     });
 
     function setAspectRatio(ratio) {
       state.aspectRatio = ratio;
-      document.querySelectorAll('.aspect-btn').forEach(b => {
-        const active = b.dataset.aspect === ratio;
-        b.className = active
-          ? 'aspect-btn py-2 px-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-xs font-semibold text-sky-300 transition'
-          : 'aspect-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition';
+      document.querySelectorAll('[data-aspect]').forEach(b => {
+        b.classList.toggle('active', b.dataset.aspect === ratio);
       });
     }
 
-    document.querySelectorAll('.aspect-btn').forEach(btn => {
+    document.querySelectorAll('[data-aspect]').forEach(btn => {
       btn.addEventListener('click', () => setAspectRatio(btn.dataset.aspect));
     });
 
-    document.querySelectorAll('.unit-btn').forEach(btn => {
+    document.querySelectorAll('[data-units]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.units = btn.dataset.units;
-        document.querySelectorAll('.unit-btn').forEach(b => {
-          const active = b.dataset.units === state.units;
-          b.className = active
-            ? 'unit-btn py-2 px-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-xs font-semibold text-sky-300 transition'
-            : 'unit-btn py-2 px-2 rounded-xl bg-studio-850 hover:bg-studio-800 border border-studio-800 text-xs font-semibold text-slate-300 transition';
+        document.querySelectorAll('[data-units]').forEach(b => {
+          b.classList.toggle('active', b.dataset.units === state.units);
         });
       });
     });
 
-    document.querySelectorAll('.bgmode-btn').forEach(btn => {
+    document.querySelectorAll('[data-bg]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.bgMode = btn.dataset.bg;
-        document.querySelectorAll('.bgmode-btn').forEach(b => {
-          const active = b.dataset.bg === state.bgMode;
-          b.className = active
-            ? 'bgmode-btn py-1.5 px-2 rounded-lg bg-sky-500/15 border border-sky-500/40 text-[11px] font-semibold text-sky-300 transition'
-            : 'bgmode-btn py-1.5 px-2 rounded-lg bg-studio-900 border border-studio-700 text-[11px] font-semibold text-slate-300 transition';
+        document.querySelectorAll('[data-bg]').forEach(b => {
+          b.classList.toggle('active', b.dataset.bg === state.bgMode);
         });
       });
     });

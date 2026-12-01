@@ -488,6 +488,7 @@
         linear-gradient(-45deg, transparent 75%, #111 75%);
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      padding: 12px;
     }
 
     #previewCanvas {
@@ -507,33 +508,41 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 12px;
+      overflow-y: auto;
     }
     .empty-card {
-      max-width: 380px;
+      max-width: 320px;
       width: 100%;
       background: var(--bg1);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 32px 28px;
+      border-radius: 10px;
+      padding: 20px 18px;
       text-align: center;
     }
     .empty-icon {
-      width: 44px;
-      height: 44px;
+      width: 36px;
+      height: 36px;
       background: var(--accent-dim);
       border: 1px solid var(--accent-border);
-      border-radius: 10px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin: 0 auto 20px;
+      margin: 0 auto 14px;
       color: var(--accent);
     }
-    .empty-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
-    .empty-desc { font-size: 11px; color: var(--text1); line-height: 1.6; margin-bottom: 20px; }
-    .empty-desc code { font-family: 'JetBrains Mono', monospace; background: var(--bg3); padding: 1px 5px; border-radius: 3px; color: var(--text0); font-size: 10px; }
-    .empty-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .empty-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .empty-desc { font-size: 11px; color: var(--text1); line-height: 1.55; margin-bottom: 14px; }
+    .empty-desc code { font-family: 'JetBrains Mono', monospace; background: var(--bg3); padding: 1px 4px; border-radius: 3px; color: var(--text0); font-size: 10px; }
+    .empty-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    @media (max-width: 500px) {
+      .empty-card { padding: 14px 12px; }
+      .empty-icon { width: 28px; height: 28px; margin-bottom: 10px; }
+      .empty-title { font-size: 12px; }
+      .empty-desc { font-size: 10px; margin-bottom: 10px; }
+      .empty-actions .btn { padding: 5px 9px; font-size: 10px; }
+    }
 
     /* ── Transport bar ── */
     #transport {
@@ -720,7 +729,8 @@
       #workspace { flex-direction: column-reverse; }
       #sidebar { width: 100%; border-right: none; border-top: 1px solid var(--border); max-height: 50vh; }
       html, body { height: auto; overflow: auto; }
-      #stage { min-height: 50vw; }
+      #stage { min-height: 56vw; }
+      #canvasContainer { padding: 10px 16px; }
     }
   </style>
 </head>

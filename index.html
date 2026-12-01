@@ -464,7 +464,7 @@
   <div id="toastContainer" class="fixed bottom-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- HIDDEN SOURCE VIDEO ELEMENT -->
-  <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
+  <video id="sourceVideo" playsinline class="hidden"></video>
 
   <script>
     /**
@@ -1468,16 +1468,9 @@
       modal.classList.add('flex');
 
       const stream = canvas.captureStream(30);
-      if (!state.isDemoMode && videoEl.captureStream) {
-        try {
-          const vStream = videoEl.captureStream();
-          vStream.getAudioTracks().forEach(track => stream.addTrack(track));
-        } catch {}
-      }
 
       const chunks = [];
-      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12_000_000 });
-      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      let recorder; // declared here so finishExport can reference it
 
       const finishExport = () => {
         state.isExporting = false;
@@ -1498,10 +1491,13 @@
         showToast(`Exported ${ext.toUpperCase()} video successfully!`, 'success');
       };
 
-      recorder.onstop = finishExport;
-      recorder.start(250);
-
       if (state.isDemoMode) {
+        // Demo has no audio — start recorder immediately
+        recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12_000_000 });
+        recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = finishExport;
+        recorder.start(250);
+
         state.demoTime = 0;
         const startPerf = performance.now();
         const stepDemoExport = (now) => {
@@ -1517,11 +1513,31 @@
         };
         requestAnimationFrame(stepDemoExport);
       } else {
+        // Start playback FIRST so the audio pipeline is live before we capture it
         const wasLooping = videoEl.loop;
         videoEl.loop = false;
         videoEl.currentTime = 0;
         await videoEl.play();
         updatePlayPauseIcons(true);
+
+        // Now that audio is flowing, grab the audio tracks and add them to the stream
+        if (typeof videoEl.captureStream === 'function') {
+          try {
+            const vStream = videoEl.captureStream();
+            const audioTracks = vStream.getAudioTracks();
+            audioTracks.forEach(track => stream.addTrack(track));
+            if (audioTracks.length === 0) {
+              showToast('No audio track detected in video — exporting without audio.', 'info');
+            }
+          } catch (err) {
+            showToast('Audio capture unavailable — exporting without audio.', 'info');
+          }
+        }
+
+        recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12_000_000 });
+        recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = finishExport;
+        recorder.start(250);
 
         const trackProgress = () => {
           if (state.exportCancelled) {

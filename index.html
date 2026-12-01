@@ -899,10 +899,31 @@
           </label>
           <label class="widget-row">
             <div class="widget-row-left">
-              <span class="dot" style="background:#ff5f5f"></span>HR & cadence
+              <span class="dot" style="background:#ff5f5f"></span>Biometrics card
             </div>
             <input type="checkbox" data-widget="biometrics" checked />
           </label>
+          <!-- Sub-controls for biometrics columns -->
+          <div id="biometricsSubControls" style="margin:-2px 0 6px 16px;display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--border);padding-left:10px;">
+            <label class="widget-row" style="margin-bottom:0;padding:5px 8px;">
+              <div class="widget-row-left" style="font-size:11px;">
+                <span class="dot" style="background:#fb7185;width:5px;height:5px"></span>Heart Rate
+              </div>
+              <input type="checkbox" data-biometric="hr" checked />
+            </label>
+            <label class="widget-row" style="margin-bottom:0;padding:5px 8px;">
+              <div class="widget-row-left" style="font-size:11px;">
+                <span class="dot" style="background:#818cf8;width:5px;height:5px"></span>Cadence
+              </div>
+              <input type="checkbox" data-biometric="cad" checked />
+            </label>
+            <label class="widget-row" style="margin-bottom:0;padding:5px 8px;">
+              <div class="widget-row-left" style="font-size:11px;">
+                <span class="dot" style="background:#facc15;width:5px;height:5px"></span>Power
+              </div>
+              <input type="checkbox" data-biometric="power" checked />
+            </label>
+          </div>
           <label class="widget-row">
             <div class="widget-row-left">
               <span class="dot" style="background:#fbbf24"></span>Elevation & grade
@@ -1081,6 +1102,9 @@
         speed: true,
         map: true,
         biometrics: true,
+        hr: true,
+        cad: true,
+        power: true,
         elevation: true,
         stats: true
       },
@@ -1721,36 +1745,42 @@
     }
 
     function drawBiometricsCard(x, y, scale, telemetry) {
-      const w = 230 * scale;
+      // Build only the columns that are enabled
+      const cols = [];
+      if (state.widgets.hr) {
+        const val = telemetry && telemetry.hr !== null ? telemetry.hr : '--';
+        cols.push({ label: 'HEART RATE', val: String(val), unit: 'BPM', color: '#fb7185' });
+      }
+      if (state.widgets.cad) {
+        const val = telemetry && telemetry.cad !== null ? telemetry.cad : '--';
+        cols.push({ label: 'CADENCE', val: String(val), unit: 'RPM', color: '#818cf8' });
+      }
+      if (state.widgets.power) {
+        const val = telemetry && telemetry.power !== null ? telemetry.power : '--';
+        cols.push({ label: 'POWER', val: String(val), unit: 'WATTS', color: '#facc15' });
+      }
+      if (cols.length === 0) return; // nothing to draw
+
+      const colPx = 90 * scale;
+      const w = colPx * cols.length;
       const h = 104 * scale;
       drawGlassCard(x, y, w, h, 20 * scale);
 
-      const hr = telemetry && telemetry.hr !== null ? telemetry.hr : '--';
-      const cad = telemetry && telemetry.cad !== null ? telemetry.cad : '--';
-      const pwr = telemetry && telemetry.power !== null ? telemetry.power : null;
-
-      const cols = pwr !== null ? 3 : 2;
-      const colW = w / cols;
-
-      const drawMetric = (idx, label, val, unit, color) => {
-        const cx = x + colW * idx + colW / 2;
+      cols.forEach((col, idx) => {
+        const cx = x + colPx * idx + colPx / 2;
         ctx.fillStyle = '#94a3b8';
         ctx.font = `700 ${Math.round(10 * scale)}px "Inter", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(label, cx, y + 24 * scale);
+        ctx.fillText(col.label, cx, y + 24 * scale);
 
-        ctx.fillStyle = color;
+        ctx.fillStyle = col.color;
         ctx.font = `800 ${Math.round(28 * scale)}px "JetBrains Mono", monospace`;
-        ctx.fillText(String(val), cx, y + 58 * scale);
+        ctx.fillText(col.val, cx, y + 58 * scale);
 
         ctx.fillStyle = '#64748b';
         ctx.font = `600 ${Math.round(10 * scale)}px "Inter", sans-serif`;
-        ctx.fillText(unit, cx, y + 84 * scale);
-      };
-
-      drawMetric(0, 'HEART RATE', hr, 'BPM', '#fb7185');
-      drawMetric(1, 'CADENCE', cad, 'RPM', '#818cf8');
-      if (pwr !== null) drawMetric(2, 'POWER', pwr, 'WATTS', '#facc15');
+        ctx.fillText(col.unit, cx, y + 84 * scale);
+      });
 
       renderedWidgetBoxes.biometrics = { x, y, w, h };
     }
@@ -2358,6 +2388,18 @@
     document.querySelectorAll('input[data-widget]').forEach(cb => {
       cb.addEventListener('change', (e) => {
         state.widgets[e.target.dataset.widget] = e.target.checked;
+        // Show/hide biometrics sub-controls when parent card is toggled
+        if (e.target.dataset.widget === 'biometrics') {
+          document.getElementById('biometricsSubControls').style.opacity = e.target.checked ? '1' : '0.35';
+          document.getElementById('biometricsSubControls').style.pointerEvents = e.target.checked ? '' : 'none';
+        }
+      });
+    });
+
+    // Biometric column sub-checkboxes
+    document.querySelectorAll('input[data-biometric]').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        state.widgets[e.target.dataset.biometric] = e.target.checked;
       });
     });
 

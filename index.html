@@ -134,12 +134,17 @@
 
     #headerTelemetryBar {
       flex: 1;
+      min-width: 0;
       display: flex;
       align-items: center;
       gap: 0;
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       overflow: hidden;
+    }
+    /* Hide telemetry bar on narrow screens — brand + actions must stay flush */
+    @media (max-width: 700px) {
+      #headerTelemetryBar { display: none; }
     }
     .tele-item {
       display: flex;
@@ -158,7 +163,7 @@
     #liveReadoutHR { color: var(--red); }
     #liveReadoutCad { color: var(--blue); }
 
-    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
 
     .btn {
       display: inline-flex;

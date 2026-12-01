@@ -1916,11 +1916,36 @@
 
       if (state.draggingWidget && renderedWidgetBoxes[state.draggingWidget]) {
         const b = renderedWidgetBoxes[state.draggingWidget];
+        const cellW = w / SNAP_COLS;
+        const cellH = h / SNAP_ROWS;
+
+        // Faint grid lines
         ctx.save();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([6, 4]);
-        ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([]);
+        for (let col = 0; col <= SNAP_COLS; col++) {
+          const gx = Math.round(col * cellW) + 0.5;
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let row = 0; row <= SNAP_ROWS; row++) {
+          const gy = Math.round(row * cellH) + 0.5;
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        // Highlight snapped cell(s) under the widget
+        const snapCol = Math.round(b.x / cellW);
+        const snapRow = Math.round(b.y / cellH);
+        const colSpan = Math.ceil(b.w / cellW);
+        const rowSpan = Math.ceil(b.h / cellH);
+        ctx.fillStyle = 'rgba(232,255,71,0.08)';
+        ctx.fillRect(snapCol * cellW, snapRow * cellH, colSpan * cellW, rowSpan * cellH);
+
+        // Widget outline
+        ctx.strokeStyle = '#e8ff47';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
         ctx.restore();
       }
 
@@ -2648,16 +2673,29 @@
       }
     });
 
+    // Grid snap: 32 columns × 18 rows (each cell ~60×60px on a 1920×1080 canvas)
+    const SNAP_COLS = 32;
+    const SNAP_ROWS = 18;
+
+    function snapToGrid(rawX, rawY, canvasW, canvasH, boxW, boxH) {
+      const cellW = canvasW / SNAP_COLS;
+      const cellH = canvasH / SNAP_ROWS;
+      const snappedX = Math.round(rawX / cellW) * cellW;
+      const snappedY = Math.round(rawY / cellH) * cellH;
+      const clampedX = Math.max(0, Math.min(canvasW - boxW, snappedX));
+      const clampedY = Math.max(0, Math.min(canvasH - boxH, snappedY));
+      return { x: clampedX / canvasW, y: clampedY / canvasH };
+    }
+
     canvas.addEventListener('pointermove', (e) => {
       if (!state.draggingWidget) return;
       const pt = getCanvasCoords(e.clientX, e.clientY);
       const box = renderedWidgetBoxes[state.draggingWidget];
-      const maxX = Math.max(0, canvas.width - (box ? box.w : 80));
-      const maxY = Math.max(0, canvas.height - (box ? box.h : 60));
-      state.widgetPositions[state.draggingWidget] = {
-        x: Math.max(0, Math.min(maxX, pt.x - state.dragOffset.x)) / canvas.width,
-        y: Math.max(0, Math.min(maxY, pt.y - state.dragOffset.y)) / canvas.height
-      };
+      const boxW = box ? box.w : 80;
+      const boxH = box ? box.h : 60;
+      const rawX = pt.x - state.dragOffset.x;
+      const rawY = pt.y - state.dragOffset.y;
+      state.widgetPositions[state.draggingWidget] = snapToGrid(rawX, rawY, canvas.width, canvas.height, boxW, boxH);
       e.preventDefault();
     });
 

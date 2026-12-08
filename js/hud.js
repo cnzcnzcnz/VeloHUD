@@ -64,16 +64,16 @@ function drawMetricCard(x, y, scale, label, valStr, unit, color) {
   ctx.textBaseline = 'middle';
 
   ctx.fillStyle = 'rgba(200,210,220,0.65)';
-  ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `600 ${Math.round(11 * scale)}px "Rajdhani", sans-serif`;
   ctx.textAlign = 'center';
   ctx.fillText(label, cx, y + 18 * scale);
 
   ctx.fillStyle = color;
-  ctx.font      = `800 ${Math.round(34 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(36 * scale)}px "Share Tech Mono", monospace`;
   ctx.fillText(valStr, cx, y + 54 * scale);
 
   ctx.fillStyle = 'rgba(150,160,175,0.7)';
-  ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `600 ${Math.round(11 * scale)}px "Rajdhani", sans-serif`;
   ctx.fillText(unit, cx, y + 78 * scale);
 
   return { x, y, w, h };
@@ -99,18 +99,18 @@ function drawSpeedGauge(x, y, scale, telemetry) {
   drawArcGauge(cx, cy, R, ratio, state.accentColor, 'rgba(255,255,255,0.10)', lw, 'left');
 
   ctx.fillStyle    = 'rgba(200,210,220,0.75)';
-  ctx.font         = `600 ${Math.round(12 * scale)}px "Inter", sans-serif`;
+  ctx.font         = `600 ${Math.round(12 * scale)}px "Rajdhani", sans-serif`;
   ctx.textAlign    = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText('SPD', x + 16 * scale, y + 20 * scale);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font      = `800 ${Math.round(58 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(62 * scale)}px "Share Tech Mono", monospace`;
   ctx.textAlign = 'center';
   ctx.fillText(Math.round(speedVal), cx, cy - 4 * scale);
 
   ctx.fillStyle = state.accentColor;
-  ctx.font      = `700 ${Math.round(13 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(13 * scale)}px "Rajdhani", sans-serif`;
   ctx.fillText(isMetric ? 'KM/H' : 'MPH', cx, cy + 36 * scale);
 
   renderedWidgetBoxes.speed = { x, y, w: size, h: size };
@@ -132,18 +132,18 @@ function drawHRGauge(x, y, scale, telemetry) {
   drawArcGauge(cx, cy, R, ratio, hrColor, 'rgba(255,255,255,0.10)', lw, 'right');
 
   ctx.fillStyle    = 'rgba(200,210,220,0.75)';
-  ctx.font         = `600 ${Math.round(12 * scale)}px "Inter", sans-serif`;
+  ctx.font         = `600 ${Math.round(12 * scale)}px "Rajdhani", sans-serif`;
   ctx.textAlign    = 'right';
   ctx.textBaseline = 'middle';
   ctx.fillText('HR', x + size - 16 * scale, y + 20 * scale);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font      = `800 ${Math.round(58 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(62 * scale)}px "Share Tech Mono", monospace`;
   ctx.textAlign = 'center';
   ctx.fillText(hrVal > 0 ? hrVal : '--', cx, cy - 4 * scale);
 
   ctx.fillStyle = hrColor;
-  ctx.font      = `700 ${Math.round(13 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(13 * scale)}px "Rajdhani", sans-serif`;
   ctx.fillText('BPM', cx, cy + 36 * scale);
 
   renderedWidgetBoxes.hr = { x, y, w: size, h: size };
@@ -167,7 +167,7 @@ function drawMiniMap(x, y, scale, telemetry) {
   drawGlassCard(x, y, w, h, 16 * scale);
 
   ctx.fillStyle    = 'rgba(200,210,220,0.65)';
-  ctx.font         = `600 ${Math.round(10 * scale)}px "Inter", sans-serif`;
+  ctx.font         = `600 ${Math.round(10 * scale)}px "Rajdhani", sans-serif`;
   ctx.textAlign    = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText('GPS', x + 12 * scale, y + 16 * scale);
@@ -176,7 +176,7 @@ function drawMiniMap(x, y, scale, telemetry) {
   const recs   = state.telemetryRecords;
   if (!bounds || recs.length < 2) {
     ctx.fillStyle = '#64748b';
-    ctx.font      = `500 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+    ctx.font      = `500 ${Math.round(11 * scale)}px "Rajdhani", sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText('No GPS Track', x + w / 2, y + h / 2 + 6 * scale);
     renderedWidgetBoxes.map = { x, y, w, h };
@@ -251,21 +251,21 @@ function drawElevationCard(x, y, scale, telemetry) {
 
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(200,210,220,0.65)';
-  ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `600 ${Math.round(11 * scale)}px "Rajdhani", sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillText('ALT', x + 14 * scale, y + 20 * scale);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font      = `800 ${Math.round(32 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(34 * scale)}px "Share Tech Mono", monospace`;
   ctx.fillText(`${altVal}${isMetric ? 'm' : 'ft'}`, x + 14 * scale, y + 54 * scale);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(200,210,220,0.65)';
-  ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `600 ${Math.round(11 * scale)}px "Rajdhani", sans-serif`;
   ctx.fillText('GRADE', x + w - 14 * scale, y + 20 * scale);
 
   ctx.fillStyle = gradeColor;
-  ctx.font      = `800 ${Math.round(28 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(30 * scale)}px "Share Tech Mono", monospace`;
   ctx.fillText(gradeStr, x + w - 14 * scale, y + 54 * scale);
 
   const lx1 = x + 14 * scale, lx2 = x + w - 14 * scale, ly = y + 76 * scale;
@@ -296,20 +296,20 @@ function drawStatsPill(x, y, scale, telemetry) {
   ctx.textBaseline = 'middle';
   ctx.textAlign    = 'left';
   ctx.fillStyle    = 'rgba(200,210,220,0.65)';
-  ctx.font         = `600 ${Math.round(10 * scale)}px "Inter", sans-serif`;
+  ctx.font         = `600 ${Math.round(10 * scale)}px "Rajdhani", sans-serif`;
   ctx.fillText('DISTANCE', x + 14 * scale, y + 18 * scale);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font      = `700 ${Math.round(20 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(21 * scale)}px "Share Tech Mono", monospace`;
   ctx.fillText(`${distVal} ${distUnit}`, x + 14 * scale, y + 41 * scale);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(200,210,220,0.65)';
-  ctx.font      = `600 ${Math.round(10 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `600 ${Math.round(10 * scale)}px "Rajdhani", sans-serif`;
   ctx.fillText('RIDE TIME', x + w - 14 * scale, y + 18 * scale);
 
   ctx.fillStyle = state.accentColor;
-  ctx.font      = `700 ${Math.round(20 * scale)}px "Inter", sans-serif`;
+  ctx.font      = `700 ${Math.round(21 * scale)}px "Share Tech Mono", monospace`;
   ctx.fillText(formatDuration(elapsedSec), x + w - 14 * scale, y + 41 * scale);
 
   renderedWidgetBoxes.stats = { x, y, w, h };

@@ -6,11 +6,13 @@ const PRESET_DEFAULTS = {
     desc: '16:9 · all widgets',
     aspectRatio: 'original',
     positions: {
-      speed:      { x: 0.018, y: 0.695 },
-      map:        { x: 0.888, y: 0.028 },
-      biometrics: { x: 0.265, y: 0.790 },
-      elevation:  { x: 0.531, y: 0.790 },
-      stats:      { x: 0.018, y: 0.028 }
+      speed:     { x: 0.018, y: 0.695 },
+      map:       { x: 0.888, y: 0.028 },
+      hr:        { x: 0.700, y: 0.695 },
+      cad:       { x: 0.700, y: 0.870 },
+      power:     { x: 0.820, y: 0.870 },
+      elevation: { x: 0.265, y: 0.870 },
+      stats:     { x: 0.018, y: 0.028 }
     }
   },
   minimal: {
@@ -18,11 +20,13 @@ const PRESET_DEFAULTS = {
     desc: '16:9 · compact corners',
     aspectRatio: 'original',
     positions: {
-      speed:      { x: 0.018, y: 0.695 },
-      map:        { x: 0.888, y: 0.028 },
-      biometrics: { x: 0.265, y: 0.820 },
-      elevation:  { x: 0.872, y: 0.820 },
-      stats:      { x: 0.018, y: 0.028 }
+      speed:     { x: 0.018, y: 0.695 },
+      map:       { x: 0.888, y: 0.028 },
+      hr:        { x: 0.700, y: 0.695 },
+      cad:       { x: 0.265, y: 0.870 },
+      power:     { x: 0.385, y: 0.870 },
+      elevation: { x: 0.820, y: 0.870 },
+      stats:     { x: 0.018, y: 0.028 }
     }
   },
   vertical: {
@@ -30,16 +34,18 @@ const PRESET_DEFAULTS = {
     desc: '9:16 · portrait layout',
     aspectRatio: '9:16',
     positions: {
-      speed:      { x: 0.040, y: 0.740 },
-      map:        { x: 0.627, y: 0.028 },
-      biometrics: { x: 0.040, y: 0.830 },
-      elevation:  { x: 0.040, y: 0.900 },
-      stats:      { x: 0.040, y: 0.028 }
+      speed:     { x: 0.040, y: 0.720 },
+      map:       { x: 0.627, y: 0.028 },
+      hr:        { x: 0.530, y: 0.720 },
+      cad:       { x: 0.040, y: 0.870 },
+      power:     { x: 0.200, y: 0.870 },
+      elevation: { x: 0.040, y: 0.040 },
+      stats:     { x: 0.040, y: 0.940 }
     }
   }
 };
 const PRESET_KEYS = ['broadcast', 'minimal', 'vertical'];
-const LS_KEY      = 'velohud_presets_v1';
+const LS_KEY = 'velohud_presets_v2';
 
 function loadPresetStore() {
   try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; }
@@ -80,13 +86,17 @@ function resetPreset(id) {
 function renderThumbDots(thumbEl, positions) {
   thumbEl.innerHTML = '';
   const W = 48, H = 32;
-  const colors = { speed: '#60a5fa', map: '#4ade80', biometrics: '#ff5f5f', elevation: '#fbbf24', stats: '#a0a0a0' };
+  const colors = {
+    speed: '#60a5fa', map: '#4ade80',
+    hr: '#fb7185', cad: '#818cf8', power: '#facc15',
+    elevation: '#fbbf24', stats: '#a0a0a0'
+  };
   Object.keys(positions).forEach(k => {
     const p   = positions[k];
     const dot = document.createElement('span');
-    dot.className    = 'pdot';
-    dot.style.left   = `${Math.max(1, Math.min(W - 6, p.x * W))}px`;
-    dot.style.top    = `${Math.max(1, Math.min(H - 6, p.y * H))}px`;
+    dot.className        = 'pdot';
+    dot.style.left       = `${Math.max(1, Math.min(W - 6, p.x * W))}px`;
+    dot.style.top        = `${Math.max(1, Math.min(H - 6, p.y * H))}px`;
     dot.style.background = colors[k] || 'var(--accent)';
     thumbEl.appendChild(dot);
   });

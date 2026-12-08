@@ -23,6 +23,7 @@ function drawGlassCard(x, y, w, h, r) {
   ctx.restore();
 }
 
+// Open-bottom arc gauge. arcSide: 'left' | 'right'
 function drawArcGauge(cx, cy, radius, ratio, arcColor, trackColor, lineWidth, arcSide) {
   const GAP    = 0.38 * Math.PI;
   const startA = Math.PI / 2 + GAP / 2;
@@ -53,6 +54,31 @@ function drawArcGauge(cx, cy, radius, ratio, arcColor, trackColor, lineWidth, ar
   ctx.restore();
 }
 
+// Generic compact metric card (for cad, power — single value with label + unit)
+function drawMetricCard(x, y, scale, label, valStr, unit, color) {
+  const w = 110 * scale;
+  const h = 90 * scale;
+  drawGlassCard(x, y, w, h, 14 * scale);
+
+  const cx = x + w / 2;
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = 'rgba(200,210,220,0.65)';
+  ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(label, cx, y + 18 * scale);
+
+  ctx.fillStyle = color;
+  ctx.font      = `800 ${Math.round(34 * scale)}px "Inter", sans-serif`;
+  ctx.fillText(valStr, cx, y + 54 * scale);
+
+  ctx.fillStyle = 'rgba(150,160,175,0.7)';
+  ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
+  ctx.fillText(unit, cx, y + 78 * scale);
+
+  return { x, y, w, h };
+}
+
 // ── Widget draw functions ────────────────────────────────────────────────────
 
 function drawSpeedGauge(x, y, scale, telemetry) {
@@ -67,6 +93,7 @@ function drawSpeedGauge(x, y, scale, telemetry) {
   const maxDial  = isMetric ? 65 : 42;
   const ratio    = Math.max(0, Math.min(1, speedVal / maxDial));
 
+  // transparent hit-box so the full square is draggable
   ctx.save(); ctx.globalAlpha = 0; ctx.fillRect(x, y, size, size); ctx.restore();
 
   drawArcGauge(cx, cy, R, ratio, state.accentColor, 'rgba(255,255,255,0.10)', lw, 'left');
@@ -90,7 +117,7 @@ function drawSpeedGauge(x, y, scale, telemetry) {
 }
 
 function drawHRGauge(x, y, scale, telemetry) {
-  if (!state.widgets.biometrics || !state.widgets.hr) return;
+  if (!state.widgets.hr) return;
   const size    = 200 * scale;
   const cx      = x + size * 0.58;
   const cy      = y + size * 0.52;
@@ -99,6 +126,8 @@ function drawHRGauge(x, y, scale, telemetry) {
   const hrVal   = telemetry && telemetry.hr !== null ? telemetry.hr : 0;
   const ratio   = Math.max(0, Math.min(1, hrVal / 200));
   const hrColor = '#fb7185';
+
+  ctx.save(); ctx.globalAlpha = 0; ctx.fillRect(x, y, size, size); ctx.restore();
 
   drawArcGauge(cx, cy, R, ratio, hrColor, 'rgba(255,255,255,0.10)', lw, 'right');
 
@@ -117,44 +146,19 @@ function drawHRGauge(x, y, scale, telemetry) {
   ctx.font      = `700 ${Math.round(13 * scale)}px "Inter", sans-serif`;
   ctx.fillText('BPM', cx, cy + 36 * scale);
 
-  renderedWidgetBoxes.biometrics = { x, y, w: size, h: size };
+  renderedWidgetBoxes.hr = { x, y, w: size, h: size };
 }
 
-function drawBiometricsCard(x, y, scale, telemetry) {
-  const cols = [];
-  if (state.widgets.cad) {
-    const val = telemetry && telemetry.cad !== null ? telemetry.cad : '--';
-    cols.push({ label: 'CAD', val: String(val), unit: 'RPM', color: '#818cf8' });
-  }
-  if (state.widgets.power) {
-    const val = telemetry && telemetry.power !== null ? telemetry.power : '--';
-    cols.push({ label: 'PWR', val: String(val), unit: 'W', color: '#facc15' });
-  }
-  if (cols.length === 0) return;
+function drawCadCard(x, y, scale, telemetry) {
+  if (!state.widgets.cad) return;
+  const val = telemetry && telemetry.cad !== null ? telemetry.cad : '--';
+  renderedWidgetBoxes.cad = drawMetricCard(x, y, scale, 'CAD', String(val), 'RPM', '#818cf8');
+}
 
-  const colPx = 100 * scale;
-  const w     = colPx * cols.length;
-  const h     = 90 * scale;
-  drawGlassCard(x, y, w, h, 16 * scale);
-
-  cols.forEach((col, idx) => {
-    const cx2 = x + colPx * idx + colPx / 2;
-    ctx.fillStyle    = 'rgba(200,210,220,0.65)';
-    ctx.font         = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
-    ctx.textAlign    = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(col.label, cx2, y + 20 * scale);
-
-    ctx.fillStyle = col.color;
-    ctx.font      = `800 ${Math.round(32 * scale)}px "Inter", sans-serif`;
-    ctx.fillText(col.val, cx2, y + 52 * scale);
-
-    ctx.fillStyle = 'rgba(150,160,175,0.7)';
-    ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
-    ctx.fillText(col.unit, cx2, y + 76 * scale);
-  });
-
-  renderedWidgetBoxes.biometrics = { x, y, w, h };
+function drawPowerCard(x, y, scale, telemetry) {
+  if (!state.widgets.power) return;
+  const val = telemetry && telemetry.power !== null ? telemetry.power : '--';
+  renderedWidgetBoxes.power = drawMetricCard(x, y, scale, 'PWR', String(val), 'W', '#facc15');
 }
 
 function drawMiniMap(x, y, scale, telemetry) {
@@ -246,7 +250,6 @@ function drawElevationCard(x, y, scale, telemetry) {
   const gradeColor = gradeVal > 3 ? '#fb923c' : (gradeVal < -2 ? '#38bdf8' : '#4ade80');
 
   ctx.textBaseline = 'middle';
-
   ctx.fillStyle = 'rgba(200,210,220,0.65)';
   ctx.font      = `600 ${Math.round(11 * scale)}px "Inter", sans-serif`;
   ctx.textAlign = 'left';
@@ -265,7 +268,7 @@ function drawElevationCard(x, y, scale, telemetry) {
   ctx.font      = `800 ${Math.round(28 * scale)}px "Inter", sans-serif`;
   ctx.fillText(gradeStr, x + w - 14 * scale, y + 54 * scale);
 
-  const lx1  = x + 14 * scale, lx2 = x + w - 14 * scale, ly = y + 76 * scale;
+  const lx1 = x + 14 * scale, lx2 = x + w - 14 * scale, ly = y + 76 * scale;
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth   = 2 * scale;
   ctx.beginPath(); ctx.moveTo(lx1, ly); ctx.lineTo(lx2, ly); ctx.stroke();
@@ -291,10 +294,9 @@ function drawStatsPill(x, y, scale, telemetry) {
   const elapsedSec = (telemetry && state.rideStartMs) ? Math.max(0, (telemetry.t - state.rideStartMs) / 1000) : 0;
 
   ctx.textBaseline = 'middle';
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(200,210,220,0.65)';
-  ctx.font      = `600 ${Math.round(10 * scale)}px "Inter", sans-serif`;
+  ctx.textAlign    = 'left';
+  ctx.fillStyle    = 'rgba(200,210,220,0.65)';
+  ctx.font         = `600 ${Math.round(10 * scale)}px "Inter", sans-serif`;
   ctx.fillText('DISTANCE', x + 14 * scale, y + 18 * scale);
 
   ctx.fillStyle = '#ffffff';
@@ -358,15 +360,16 @@ function renderFrame() {
   const baseScale = (Math.min(w, h) / 1080) * state.hudScale;
   Object.keys(renderedWidgetBoxes).forEach(k => delete renderedWidgetBoxes[k]);
 
-  if (state.widgets.speed) drawSpeedGauge(state.widgetPositions.speed.x * w, state.widgetPositions.speed.y * h, baseScale, telemetry);
-  if (state.widgets.map)   drawMiniMap(state.widgetPositions.map.x * w,   state.widgetPositions.map.y * h,   baseScale, telemetry);
-  if (state.widgets.biometrics) {
-    drawHRGauge(state.widgetPositions.biometrics.x * w, state.widgetPositions.biometrics.y * h, baseScale, telemetry);
-    drawBiometricsCard(state.widgetPositions.biometrics.x * w, state.widgetPositions.biometrics.y * h + 200 * baseScale, baseScale, telemetry);
-  }
-  if (state.widgets.elevation) drawElevationCard(state.widgetPositions.elevation.x * w, state.widgetPositions.elevation.y * h, baseScale, telemetry);
-  if (state.widgets.stats)     drawStatsPill(state.widgetPositions.stats.x * w,     state.widgetPositions.stats.y * h,     baseScale, telemetry);
+  const pos = state.widgetPositions;
+  if (state.widgets.speed)     drawSpeedGauge(pos.speed.x * w,     pos.speed.y * h,     baseScale, telemetry);
+  if (state.widgets.map)       drawMiniMap(   pos.map.x * w,       pos.map.y * h,       baseScale, telemetry);
+  if (state.widgets.hr)        drawHRGauge(   pos.hr.x * w,        pos.hr.y * h,        baseScale, telemetry);
+  if (state.widgets.cad)       drawCadCard(   pos.cad.x * w,       pos.cad.y * h,       baseScale, telemetry);
+  if (state.widgets.power)     drawPowerCard( pos.power.x * w,     pos.power.y * h,     baseScale, telemetry);
+  if (state.widgets.elevation) drawElevationCard(pos.elevation.x * w, pos.elevation.y * h, baseScale, telemetry);
+  if (state.widgets.stats)     drawStatsPill( pos.stats.x * w,     pos.stats.y * h,     baseScale, telemetry);
 
+  // Snap grid + drag outline
   if (state.draggingWidget && renderedWidgetBoxes[state.draggingWidget]) {
     const b     = renderedWidgetBoxes[state.draggingWidget];
     const cellW = w / SNAP_COLS;
@@ -385,17 +388,18 @@ function renderFrame() {
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
     }
 
-    const snapCol = Math.round(b.x / cellW);
-    const snapRow = Math.round(b.y / cellH);
-    const colSpan = Math.ceil(b.w / cellW);
-    const rowSpan = Math.ceil(b.h / cellH);
+    // Highlight cells using the actual widget bounding box (already snapped)
+    const snapCol = Math.floor(b.x / cellW);
+    const snapRow = Math.floor(b.y / cellH);
+    const colSpan = Math.ceil((b.x % cellW + b.w) / cellW);
+    const rowSpan = Math.ceil((b.y % cellH + b.h) / cellH);
     ctx.fillStyle = 'rgba(232,255,71,0.08)';
     ctx.fillRect(snapCol * cellW, snapRow * cellH, colSpan * cellW, rowSpan * cellH);
 
     ctx.strokeStyle = '#e8ff47';
     ctx.lineWidth   = 2;
     ctx.setLineDash([5, 4]);
-    ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
+    ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4);
     ctx.restore();
   }
 
@@ -476,9 +480,9 @@ function drawRideSparkline() {
   sctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
   sctx.fillRect(startX, 0, clipW, h);
 
-  const curVidSec  = state.isDemoMode ? state.demoTime : (videoEl.currentTime || 0);
-  const playheadX  = Math.max(0, Math.min(w, ((clipStartSec + curVidSec) / totalSec) * w));
-  sctx.fillStyle   = '#38bdf8';
+  const curVidSec = state.isDemoMode ? state.demoTime : (videoEl.currentTime || 0);
+  const playheadX = Math.max(0, Math.min(w, ((clipStartSec + curVidSec) / totalSec) * w));
+  sctx.fillStyle  = '#38bdf8';
   sctx.fillRect(playheadX - 1.5 * dpr, 0, 3 * dpr, h);
 }
 
@@ -495,9 +499,9 @@ function updateLiveTransportUI(currentSec, telemetry) {
 
   if (telemetry) {
     const isMetric = state.units === 'metric';
-    const spd  = isMetric ? `${(telemetry.speed * 3.6).toFixed(1)} km/h`     : `${(telemetry.speed * 2.23694).toFixed(1)} mph`;
-    const alt  = isMetric ? `${Math.round(telemetry.alt)} m`                  : `${Math.round(telemetry.alt * 3.28084)} ft`;
-    const dist = isMetric ? `${(telemetry.dist / 1000).toFixed(2)} km`        : `${(telemetry.dist / 1609.344).toFixed(2)} mi`;
+    const spd  = isMetric ? `${(telemetry.speed * 3.6).toFixed(1)} km/h`  : `${(telemetry.speed * 2.23694).toFixed(1)} mph`;
+    const alt  = isMetric ? `${Math.round(telemetry.alt)} m`               : `${Math.round(telemetry.alt * 3.28084)} ft`;
+    const dist = isMetric ? `${(telemetry.dist / 1000).toFixed(2)} km`     : `${(telemetry.dist / 1609.344).toFixed(2)} mi`;
 
     document.getElementById('liveReadoutSpeed').textContent = spd;
     document.getElementById('liveReadoutDist').textContent  = dist;

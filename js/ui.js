@@ -238,17 +238,6 @@ window.addEventListener('keydown', (e) => {
 document.querySelectorAll('input[data-widget]').forEach(cb => {
   cb.addEventListener('change', (e) => {
     state.widgets[e.target.dataset.widget] = e.target.checked;
-    if (e.target.dataset.widget === 'biometrics') {
-      const sub = document.getElementById('biometricsSubControls');
-      sub.style.opacity       = e.target.checked ? '1'    : '0.35';
-      sub.style.pointerEvents = e.target.checked ? ''     : 'none';
-    }
-  });
-});
-
-document.querySelectorAll('input[data-biometric]').forEach(cb => {
-  cb.addEventListener('change', (e) => {
-    state.widgets[e.target.dataset.biometric] = e.target.checked;
   });
 });
 

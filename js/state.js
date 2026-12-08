@@ -33,7 +33,6 @@ const state = {
   widgets: {
     speed: true,
     map: true,
-    biometrics: true,
     hr: true,
     cad: true,
     power: true,
@@ -44,8 +43,10 @@ const state = {
   widgetPositions: {
     speed:      { x: 0.018, y: 0.695 },
     map:        { x: 0.888, y: 0.028 },
-    biometrics: { x: 0.265, y: 0.790 },
-    elevation:  { x: 0.531, y: 0.790 },
+    hr:         { x: 0.700, y: 0.695 },
+    cad:        { x: 0.700, y: 0.830 },
+    power:      { x: 0.820, y: 0.830 },
+    elevation:  { x: 0.531, y: 0.830 },
     stats:      { x: 0.018, y: 0.028 }
   },
 

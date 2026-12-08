@@ -1159,7 +1159,7 @@
   <div id="toastContainer"></div>
 
   <!-- HIDDEN SOURCE VIDEO ELEMENT -->
-  <video id="sourceVideo" playsinline class="hidden"></video>
+  <video id="sourceVideo" playsinline style="display:none;position:absolute;width:0;height:0;pointer-events:none"></video>
 
   <script>
     /**
@@ -1849,8 +1849,7 @@
         cols.push({ label: 'PWR', val: String(val), unit: 'W', color: '#facc15' });
       }
       if (cols.length === 0) {
-        // If nothing to show, still register bounding box so drag works
-        renderedWidgetBoxes.biometrics = { x, y, w: 1, h: 1 };
+        // HR arc already registered the bounding box — don't overwrite it
         return;
       }
 
@@ -2084,9 +2083,13 @@
 
       if (state.widgets.speed) drawSpeedGauge(state.widgetPositions.speed.x * w, state.widgetPositions.speed.y * h, baseScale, telemetry);
       if (state.widgets.map) drawMiniMap(state.widgetPositions.map.x * w, state.widgetPositions.map.y * h, baseScale, telemetry);
-      // HR arc gauge uses the biometrics position; cad/pwr card renders separately
-      drawHRGauge(state.widgetPositions.biometrics.x * w, state.widgetPositions.biometrics.y * h, baseScale, telemetry);
-      if (state.widgets.biometrics) drawBiometricsCard(state.widgetPositions.biometrics.x * w, state.widgetPositions.biometrics.y * h + 200 * baseScale, baseScale, telemetry);
+      // HR arc gauge — always drawn at biometrics position when enabled
+      // Sets renderedWidgetBoxes.biometrics so the whole arc is draggable
+      if (state.widgets.biometrics) {
+        drawHRGauge(state.widgetPositions.biometrics.x * w, state.widgetPositions.biometrics.y * h, baseScale, telemetry);
+        // Cad/pwr pill sits below the arc; only registers its own box if it has columns
+        drawBiometricsCard(state.widgetPositions.biometrics.x * w, state.widgetPositions.biometrics.y * h + 200 * baseScale, baseScale, telemetry);
+      }
       if (state.widgets.elevation) drawElevationCard(state.widgetPositions.elevation.x * w, state.widgetPositions.elevation.y * h, baseScale, telemetry);
       if (state.widgets.stats) drawStatsPill(state.widgetPositions.stats.x * w, state.widgetPositions.stats.y * h, baseScale, telemetry);
 
@@ -2314,27 +2317,28 @@
         };
         requestAnimationFrame(stepDemoExport);
       } else {
-        // Start playback FIRST so the audio pipeline is live before we capture it
+        // Start playback FIRST so the audio pipeline is live
         const wasLooping = videoEl.loop;
         videoEl.loop = false;
         videoEl.currentTime = 0;
         await videoEl.play();
         updatePlayPauseIcons(true);
 
-        // Now that audio is flowing, grab the audio tracks and add them to the stream
+        // Grab audio tracks NOW (after play), add to stream BEFORE creating MediaRecorder
         if (typeof videoEl.captureStream === 'function') {
           try {
             const vStream = videoEl.captureStream();
             const audioTracks = vStream.getAudioTracks();
             audioTracks.forEach(track => stream.addTrack(track));
             if (audioTracks.length === 0) {
-              showToast('No audio track detected in video — exporting without audio.', 'info');
+              showToast('No audio track in video — exporting without audio.', 'info');
             }
           } catch (err) {
             showToast('Audio capture unavailable — exporting without audio.', 'info');
           }
         }
 
+        // Create MediaRecorder only AFTER all tracks are on the stream
         recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12_000_000 });
         recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = finishExport;
@@ -2438,14 +2442,27 @@
       if (!file) return;
       state.isDemoMode = false;
       state.demoPlaying = false;
-      videoEl.src = URL.createObjectURL(file);
+
+      // Revoke previous blob URL to free memory and avoid lag
+      if (videoEl._blobUrl) {
+        videoEl.pause();
+        videoEl.src = '';
+        videoEl.load();
+        URL.revokeObjectURL(videoEl._blobUrl);
+        videoEl._blobUrl = null;
+      }
+
+      const blobUrl = URL.createObjectURL(file);
+      videoEl._blobUrl = blobUrl;
+      videoEl.src = blobUrl;
       videoEl.load();
 
       const extracted = await extractMediaCreationTime(file);
       state.videoStartMs = extracted.timestampMs;
       state.videoTsSource = extracted.source;
 
-      videoEl.onloadedmetadata = () => {
+      const onMeta = () => {
+        videoEl.removeEventListener('loadedmetadata', onMeta);
         state.videoLoaded = true;
         state.videoDuration = videoEl.duration;
         state.videoWidth = videoEl.videoWidth;
@@ -2461,6 +2478,7 @@
         if (state.rideStartMs) autoAlignVideoAndRide();
         else updateSyncUI();
       };
+      videoEl.addEventListener('loadedmetadata', onMeta);
     });
 
     document.getElementById('inputTelemetry').addEventListener('change', async (e) => {

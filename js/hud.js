@@ -58,7 +58,6 @@ function drawArcGauge(cx, cy, radius, ratio, arcColor, trackColor, lineWidth, ar
 function drawMetricCard(x, y, scale, label, valStr, unit, color) {
   const w = 110 * scale;
   const h = 90 * scale;
-  drawGlassCard(x, y, w, h, 14 * scale);
 
   const cx = x + w / 2;
   ctx.textBaseline = 'middle';
@@ -164,7 +163,6 @@ function drawPowerCard(x, y, scale, telemetry) {
 function drawMiniMap(x, y, scale, telemetry) {
   const w = 180 * scale;
   const h = 160 * scale;
-  drawGlassCard(x, y, w, h, 16 * scale);
 
   ctx.fillStyle    = 'rgba(200,210,220,0.65)';
   ctx.font         = `600 ${Math.round(10 * scale)}px "Rajdhani", sans-serif`;
@@ -241,7 +239,6 @@ function drawMiniMap(x, y, scale, telemetry) {
 function drawElevationCard(x, y, scale, telemetry) {
   const w          = 210 * scale;
   const h          = 90 * scale;
-  drawGlassCard(x, y, w, h, 16 * scale);
 
   const isMetric   = state.units === 'metric';
   const altVal     = telemetry ? Math.round(isMetric ? telemetry.alt : telemetry.alt * 3.28084) : 0;
@@ -286,7 +283,6 @@ function drawElevationCard(x, y, scale, telemetry) {
 function drawStatsPill(x, y, scale, telemetry) {
   const w          = 232 * scale;
   const h          = 58 * scale;
-  drawGlassCard(x, y, w, h, 14 * scale);
 
   const isMetric   = state.units === 'metric';
   const distVal    = telemetry ? (isMetric ? telemetry.dist / 1000 : telemetry.dist / 1609.344).toFixed(2) : '0.00';
